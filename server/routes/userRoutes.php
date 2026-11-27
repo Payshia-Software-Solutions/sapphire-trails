@@ -35,7 +35,11 @@ return [
         $userController->login();
     },
 
-    // Public Google Sign-In
+    // Public Google Sign-In & public OAuth Client ID config
+    'GET /auth/google/config/' => function () use ($userController) {
+        $userController->getGoogleConfig();
+    },
+
     'POST /auth/google/' => function () use ($userController) {
         $userController->googleLogin();
     },

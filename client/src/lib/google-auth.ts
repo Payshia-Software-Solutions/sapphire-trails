@@ -1,4 +1,8 @@
+import { API_BASE_URL } from '@/lib/utils';
+
 const GOOGLE_GSI_SRC = 'https://accounts.google.com/gsi/client';
+
+let cachedGoogleClientId = '';
 
 declare global {
   interface Window {
@@ -20,11 +24,55 @@ declare global {
 }
 
 export function getGoogleClientId(): string {
-  return process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || '';
+  return cachedGoogleClientId || process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() || '';
 }
 
 export function isGoogleAuthConfigured(): boolean {
   return Boolean(getGoogleClientId());
+}
+
+/**
+ * Resolve Google Client ID cleanly across Coolify/Docker build-time and runtime environments:
+ * 1) Inlined Next.js NEXT_PUBLIC_GOOGLE_CLIENT_ID
+ * 2) Live Next.js runtime /api/auth/google-config (for Coolify runtime-only env vars)
+ * 3) PHP backend /auth/google/config/ reading server GOOGLE_CLIENT_ID
+ */
+export async function resolveGoogleClientId(): Promise<string> {
+  const inlined = getGoogleClientId();
+  if (inlined) {
+    cachedGoogleClientId = inlined;
+    return inlined;
+  }
+
+  try {
+    const localRes = await fetch('/api/auth/google-config', { cache: 'no-store' });
+    if (localRes.ok) {
+      const json = await localRes.json().catch(() => null);
+      const id = typeof json?.clientId === 'string' ? json.clientId.trim() : '';
+      if (id) {
+        cachedGoogleClientId = id;
+        return id;
+      }
+    }
+  } catch {
+    // Fallback to API server
+  }
+
+  try {
+    const apiRes = await fetch(`${API_BASE_URL}/auth/google/config/`, { cache: 'no-store' });
+    if (apiRes.ok) {
+      const json = await apiRes.json().catch(() => null);
+      const id = typeof json?.clientId === 'string' ? json.clientId.trim() : '';
+      if (id) {
+        cachedGoogleClientId = id;
+        return id;
+      }
+    }
+  } catch {
+    // Handled by caller error below
+  }
+
+  return '';
 }
 
 function loadGoogleGsiScript(): Promise<void> {
@@ -61,10 +109,10 @@ function loadGoogleGsiScript(): Promise<void> {
  * and resolve with the verified Google OAuth2 access token.
  */
 export async function requestGoogleAccessToken(): Promise<string> {
-  const clientId = getGoogleClientId();
+  const clientId = await resolveGoogleClientId();
   if (!clientId) {
     throw new Error(
-      'Google Sign-In is not configured yet. Please set NEXT_PUBLIC_GOOGLE_CLIENT_ID in client/.env.local.'
+      'Google Sign-In is not configured yet. Please ensure NEXT_PUBLIC_GOOGLE_CLIENT_ID is set (and enabled as a Build Variable in Coolify) or GOOGLE_CLIENT_ID is set on the server.'
     );
   }
 
