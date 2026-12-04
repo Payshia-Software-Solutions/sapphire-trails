@@ -25,6 +25,7 @@ class SystemSchema
                     `id` INT AUTO_INCREMENT PRIMARY KEY,
                     `user_id` INT NOT NULL UNIQUE,
                     `referral_code` VARCHAR(50) NULL UNIQUE,
+                    `legacy_referral_code` VARCHAR(50) NULL,
                     `status` ENUM('pending', 'approved', 'rejected', 'suspended') NOT NULL DEFAULT 'pending',
                     `agent_type` VARCHAR(50) NOT NULL DEFAULT 'customer_agent',
                     `application_note` TEXT NULL,
@@ -35,6 +36,7 @@ class SystemSchema
                     `guest_discount_value` DECIMAL(10,2) NULL,
                     `discount_bear_mode` ENUM('company', 'split', 'agent') NULL,
                     `agent_discount_share_percent` DECIMAL(5,2) NULL,
+                    `max_variant_discount_percent` DECIMAL(5,2) NULL,
                     `total_clicks` INT NOT NULL DEFAULT 0,
                     `approved_by` INT NULL,
                     `approved_at` DATETIME NULL,
@@ -43,7 +45,10 @@ class SystemSchema
                     INDEX `idx_referral_status` (`status`),
                     INDEX `idx_referral_code` (`referral_code`)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
-                'columns' => [],
+                'columns' => [
+                    'legacy_referral_code' => "ALTER TABLE `referral_agents` ADD COLUMN `legacy_referral_code` VARCHAR(50) NULL AFTER `referral_code`",
+                    'max_variant_discount_percent' => "ALTER TABLE `referral_agents` ADD COLUMN `max_variant_discount_percent` DECIMAL(5,2) NULL AFTER `agent_discount_share_percent`",
+                ],
             ],
             [
                 'name' => 'referral_commissions',

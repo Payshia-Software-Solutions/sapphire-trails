@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS `referral_agents` (
     `id` INT AUTO_INCREMENT PRIMARY KEY,
     `user_id` INT NOT NULL UNIQUE,
     `referral_code` VARCHAR(50) NULL UNIQUE,
+    `legacy_referral_code` VARCHAR(50) NULL,
     `status` ENUM('pending', 'approved', 'rejected', 'suspended') NOT NULL DEFAULT 'pending',
     `agent_type` VARCHAR(50) NOT NULL DEFAULT 'customer_agent',
     `application_note` TEXT NULL,
@@ -18,6 +19,7 @@ CREATE TABLE IF NOT EXISTS `referral_agents` (
     `guest_discount_value` DECIMAL(10,2) NULL,
     `discount_bear_mode` ENUM('company', 'split', 'agent') NULL,
     `agent_discount_share_percent` DECIMAL(5,2) NULL,
+    `max_variant_discount_percent` DECIMAL(5,2) NULL,
     `total_clicks` INT NOT NULL DEFAULT 0,
     `approved_by` INT NULL,
     `approved_at` DATETIME NULL,
@@ -153,6 +155,12 @@ CALL `sapphire_add_col_if_missing`('bookings', 'discount_amount', '`discount_amo
 CALL `sapphire_add_col_if_missing`('bookings', 'total_price', '`total_price` DECIMAL(10,2) NULL AFTER `discount_amount`');
 CALL `sapphire_add_col_if_missing`('bookings', 'referral_code_id', '`referral_code_id` INT NULL AFTER `total_price`');
 CALL `sapphire_add_col_if_missing`('bookings', 'referral_code_used', '`referral_code_used` VARCHAR(50) NULL AFTER `referral_code_id`');
+
+-- Referral agents: old code kept after renaming to letter-only codes
+CALL `sapphire_add_col_if_missing`('referral_agents', 'legacy_referral_code', '`legacy_referral_code` VARCHAR(50) NULL AFTER `referral_code`');
+
+-- Referral agents: per-agent cap for discount variant codes (e.g. THILI10)
+CALL `sapphire_add_col_if_missing`('referral_agents', 'max_variant_discount_percent', '`max_variant_discount_percent` DECIMAL(5,2) NULL AFTER `agent_discount_share_percent`');
 
 -- Contact inquiry metadata columns
 CALL `sapphire_add_col_if_missing`('contact', 'phone', '`phone` VARCHAR(100) NULL AFTER `email`');

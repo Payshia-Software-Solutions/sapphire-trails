@@ -24,6 +24,9 @@ import { authFetch } from '@/lib/api';
 import type { User as AuthUser } from '@/contexts/auth-context';
 import {
   calculateReferralPreview,
+  safeMaxVariantDiscount,
+  sanitizeReferralCode,
+  validateReferralCode,
   type ReferralAgent,
   type ReferralCommission,
   type ReferralSettings,
@@ -63,6 +66,8 @@ const DEFAULT_SETTINGS: ReferralSettings = {
   attribution_days: 30,
   require_admin_approval: true,
   auto_approve_on_booking_confirm: true,
+  variant_codes_enabled: true,
+  max_variant_discount_percent: 10,
 };
 
 export default function AdminReferralsPage() {
@@ -103,6 +108,7 @@ export default function AdminReferralsPage() {
     guest_discount_value: 5,
     discount_bear_mode: 'split' as DiscountBearMode,
     agent_discount_share_percent: 50,
+    max_variant_discount_percent: '' as string,
   });
 
   // Payout modal
@@ -280,8 +286,45 @@ export default function AdminReferralsPage() {
       guest_discount_value: Number(agent.guest_discount_value ?? settings.guest_discount_value),
       discount_bear_mode: (agent.discount_bear_mode || settings.discount_bear_mode) as DiscountBearMode,
       agent_discount_share_percent: Number(agent.agent_discount_share_percent ?? settings.agent_discount_share_percent),
+      max_variant_discount_percent:
+        agent.max_variant_discount_percent === null || agent.max_variant_discount_percent === undefined
+          ? ''
+          : String(Number(agent.max_variant_discount_percent)),
     });
   };
+
+  const variantWarning = (max: number, safe: number | null) =>
+    safe !== null && max > safe
+      ? `Warning: above ${safe}% the agent's share of the discount is bigger than their commission. Their commission stops at $0 and the company pays the rest.`
+      : null;
+  const globalVariantWarning = settings.variant_codes_enabled
+    ? variantWarning(Number(settings.max_variant_discount_percent), safeMaxVariantDiscount(settings))
+    : null;
+  const editVariantWarning = (() => {
+    if (!editingAgent) return null;
+    const custom = editAgentForm.use_custom_rates;
+    const max =
+      editAgentForm.max_variant_discount_percent === ''
+        ? Number(settings.max_variant_discount_percent)
+        : Number(editAgentForm.max_variant_discount_percent);
+    return variantWarning(
+      max,
+      safeMaxVariantDiscount({
+        commission_type: custom ? editAgentForm.commission_type : settings.commission_type,
+        commission_value: custom ? editAgentForm.commission_value : settings.commission_value,
+        commission_basis: settings.commission_basis,
+        discount_bear_mode: custom ? editAgentForm.discount_bear_mode : settings.discount_bear_mode,
+        agent_discount_share_percent: custom ? editAgentForm.agent_discount_share_percent : settings.agent_discount_share_percent,
+      })
+    );
+  })();
+
+  const enableCodeError = validateReferralCode(enableForm.referral_code, true);
+  // Only validate when changed, so a not-yet-normalized old code doesn't block saving other fields
+  const editCodeError =
+    editingAgent && editAgentForm.referral_code !== (editingAgent.referral_code || '')
+      ? validateReferralCode(editAgentForm.referral_code, !editingAgent.referral_code)
+      : null;
 
   const handleSaveEditAgent = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -896,6 +939,29 @@ export default function AdminReferralsPage() {
                         onCheckedChange={(v) => setSettings({ ...settings, auto_approve_on_booking_confirm: v })}
                       />
                     </div>
+                    <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
+                      <div>
+                        <Label className="text-xs font-semibold">Discount Variant Codes</Label>
+                        <p className="text-[11px] text-muted-foreground">Agents can share CODE + number (e.g. THILI5, THILI10) for that % guest discount</p>
+                      </div>
+                      <Switch
+                        checked={settings.variant_codes_enabled}
+                        onCheckedChange={(v) => setSettings({ ...settings, variant_codes_enabled: v })}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs">Max Variant Code Discount (%)</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        max="100"
+                        step="1"
+                        disabled={!settings.variant_codes_enabled}
+                        value={settings.max_variant_discount_percent}
+                        onChange={(e) => setSettings({ ...settings, max_variant_discount_percent: parseFloat(e.target.value) || 0 })}
+                      />
+                      {globalVariantWarning && <p className="text-[11px] text-amber-600">{globalVariantWarning}</p>}
+                    </div>
                   </div>
 
                   <Button type="submit" disabled={isSavingSettings}>
@@ -1027,12 +1093,17 @@ export default function AdminReferralsPage() {
                 placeholder="Leave blank to auto-generate (e.g. KASUN)"
                 className="uppercase font-mono"
                 value={enableForm.referral_code}
-                onChange={(e) => setEnableForm({ ...enableForm, referral_code: e.target.value.toUpperCase() })}
+                onChange={(e) => setEnableForm({ ...enableForm, referral_code: sanitizeReferralCode(e.target.value) })}
               />
+              {enableCodeError ? (
+                <p className="text-[11px] text-destructive">{enableCodeError}</p>
+              ) : (
+                <p className="text-[11px] text-muted-foreground">Letters only. Agents add numbers for discounts (e.g. CODE10).</p>
+              )}
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsEnableOpen(false)}>Cancel</Button>
-              <Button type="submit" disabled={isEnabling}>
+              <Button type="submit" disabled={isEnabling || !!enableCodeError}>
                 {isEnabling && <LoaderCircle className="h-4 w-4 animate-spin mr-1.5" />}
                 Approve &amp; Enable
               </Button>
@@ -1074,8 +1145,9 @@ export default function AdminReferralsPage() {
                 <Input
                   className="uppercase font-mono text-xs"
                   value={editAgentForm.referral_code}
-                  onChange={(e) => setEditAgentForm({ ...editAgentForm, referral_code: e.target.value.toUpperCase() })}
+                  onChange={(e) => setEditAgentForm({ ...editAgentForm, referral_code: sanitizeReferralCode(e.target.value) })}
                 />
+                {editCodeError && <p className="text-[11px] text-destructive">{editCodeError}</p>}
               </div>
             </div>
 
@@ -1179,9 +1251,27 @@ export default function AdminReferralsPage() {
               </div>
             )}
 
+            <div className="space-y-1">
+              <Label className="text-xs">Max Variant Code Discount (%)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                placeholder={`Global default (${settings.max_variant_discount_percent}%)`}
+                value={editAgentForm.max_variant_discount_percent}
+                onChange={(e) => setEditAgentForm({ ...editAgentForm, max_variant_discount_percent: e.target.value })}
+              />
+              <p className="text-[11px] text-muted-foreground">
+                Highest % this agent can give with codes like {editAgentForm.referral_code || 'CODE'}10. Leave empty to use the global
+                default; 0 disables variant codes for this agent.
+              </p>
+              {editVariantWarning && <p className="text-[11px] text-amber-600">{editVariantWarning}</p>}
+            </div>
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditingAgent(null)}>Cancel</Button>
-              <Button type="submit" disabled={isSavingAgent}>
+              <Button type="submit" disabled={isSavingAgent || !!editCodeError}>
                 {isSavingAgent && <LoaderCircle className="h-4 w-4 animate-spin mr-1.5" />}
                 Save Agent
               </Button>
