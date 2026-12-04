@@ -377,13 +377,13 @@ export default function ViewBookingPage() {
                   Internal Admin &amp; Staff Notes
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Private operational notes, VIP arrangements, guide assignments, or special instructions (Not visible to traveler).
+                  Private operational notes, special arrangements, guide assignments, or special instructions (Not visible to traveler).
                 </CardDescription>
               </div>
             </CardHeader>
             <CardContent className="pt-4 space-y-3">
               <Textarea
-                placeholder="e.g. VIP pickup arranged from Cinnamon Grand at 07:00 AM. Sinhala/German guide assigned. Cash balance to collect: $100."
+                placeholder="e.g. Pickup arranged from Cinnamon Grand at 07:00 AM. Sinhala/German guide assigned. Cash balance to collect: $100."
                 value={adminNotes}
                 onChange={e => setAdminNotes(e.target.value)}
                 rows={4}

@@ -4777,7 +4777,7 @@ export default function MasterCmsPage() {
                           </div>
                           <div className="space-y-0.5 flex-1 min-w-0">
                             <h5 className="text-[11px] font-bold truncate">Exclusive Pit Descent Expedition</h5>
-                            <p className="text-[9px] text-muted-foreground">Full Day • VIP Private Tour</p>
+                            <p className="text-[9px] text-muted-foreground">Full Day • Private Tour</p>
                           </div>
                         </div>
                       </div>

@@ -932,7 +932,7 @@ export default function EditPackageStudioPage() {
 
                     <div className="flex-1 space-y-1.5 w-full sm:w-auto">
                       <Input
-                        placeholder="Highlight Title (e.g. VIP Underground Shaft Access)"
+                        placeholder="Highlight Title (e.g. Underground Shaft Access)"
                         {...form.register(`tourHighlights.${idx}.title`)}
                         className="h-8 text-xs font-semibold"
                       />
@@ -1005,7 +1005,7 @@ export default function EditPackageStudioPage() {
 
                     <div className="flex-1 space-y-1.5 w-full sm:w-auto">
                       <Input
-                        placeholder="Milestone Title (e.g. VIP Hotel Pickup & Welcome Briefing)"
+                        placeholder="Milestone Title (e.g. Hotel Pickup & Welcome Briefing)"
                         {...form.register(`itinerary.${idx}.title`)}
                         className="h-8 text-xs font-semibold"
                       />

@@ -17,7 +17,7 @@ export const revalidate = 60;
 
 export const metadata: Metadata = {
   title: 'Custom Proposal & Bespoke Engagement Ring Package | Sapphire Trails',
-  description: 'Embark on a private VIP gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.',
+  description: 'Embark on a private gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.',
   alternates: {
     canonical: '/custom-proposal-package',
   },
@@ -51,12 +51,12 @@ export default async function CustomProposalPackagePage() {
     "@context": "https://schema.org",
     "@type": "Product",
     "name": prop.hero?.title || "Custom Proposal & Bespoke Ring Package",
-    "description": prop.hero?.subtitle || "Embark on a private VIP gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.",
+    "description": prop.hero?.subtitle || "Embark on a private gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.",
     "image": [
       prop.overview?.image || "https://content-provider.payshia.com/sapphire-trail/images/tour-7-optimized.webp"
     ],
     "url": "https://sapphiretrails.lk/custom-proposal-package",
-    "sku": "ST-PROPOSAL-VIP",
+    "sku": "ST-PROPOSAL",
     "brand": {
       "@type": "Brand",
       "name": "Sapphire Trails"
@@ -123,7 +123,7 @@ export default async function CustomProposalPackagePage() {
             <PageHero 
               title={prop.hero?.title || "Custom Proposal & Bespoke Ring Package"} 
               badge={prop.hero?.tagline || "5-Day Atelier Engagement Ring Crafting"}
-              subtitle={prop.hero?.subtitle || "Embark on a private VIP gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days."}
+              subtitle={prop.hero?.subtitle || "Embark on a private gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days."}
               breadcrumbs={breadcrumbs} 
             />
           </div>

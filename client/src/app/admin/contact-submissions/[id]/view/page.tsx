@@ -199,7 +199,7 @@ export default function ViewContactSubmissionPage() {
 Thank you for contacting Sapphire Trails regarding your bespoke gem tour and custom jewelry inquiry.
 
 We have reviewed your preferences and requirements. Our senior gemologist and bespoke travel concierge are preparing a customized proposal including:
-- Private VIP transport and guided exploration of the Ratnapura gem mines.
+- Private transport and guided exploration of the Ratnapura gem mines.
 - Exclusive access to private rough and cut sapphire trading vaults.
 - Expert selection of certified Ceylon sapphires matching your specifications.
 
@@ -218,7 +218,7 @@ Thank you for your interest in Sapphire Trails.
 
 We are delighted to confirm that our private gemological tours and expert mining experiences have availability for your requested timeframe.
 
-All our tours include private VIP transportation, licensed gemologist guide, gemological museum visits, and traditional Sri Lankan refreshments.
+All our tours include private transportation, licensed gemologist guide, gemological museum visits, and traditional Sri Lankan refreshments.
 
 Please let us know your preferred start date and party size so we can secure your private itinerary.
 

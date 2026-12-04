@@ -231,7 +231,7 @@ ${additionalInstructions ? `Reference: ${additionalInstructions}` : ''}`.trim();
               <Label className="text-xs font-semibold">Default Invoice Terms &amp; Policies</Label>
               <Textarea
                 rows={3}
-                placeholder="Payment timeline, rescheduling policy, VIP inclusions..."
+                placeholder="Payment timeline, rescheduling policy, inclusions..."
                 value={defaultNotes}
                 onChange={e => setDefaultNotes(e.target.value)}
                 className="text-xs leading-relaxed"

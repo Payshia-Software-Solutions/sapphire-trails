@@ -62,7 +62,7 @@ const SAMPLE_TRIPADVISOR_IMPORTS: ReviewItem[] = [
     id: 'ta-import-1',
     name: 'Lord Arthur Sterling',
     location: 'Edinburgh, Scotland 🏴󠁧󠁢󠁳󠁣󠁴󠁿',
-    tour: 'Signature Ratnapura VIP Mining Expedition',
+    tour: 'Signature Ratnapura Mining Expedition',
     date: 'February 2026',
     rating: 5,
     avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',

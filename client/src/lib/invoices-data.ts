@@ -52,7 +52,7 @@ Reference: Please include your Invoice Number in the transfer remarks.`;
 export const DEFAULT_INVOICE_NOTES = `Thank you for choosing Sapphire Trails.
 - Full payment is required 48 hours prior to tour departure unless cash on arrival was confirmed.
 - Free rescheduling available up to 72 hours prior to scheduled tour time.
-- All tours include private VIP transportation, licensed gemologist guide, and mining permits.`;
+- All tours include private transportation, licensed gemologist guide, and mining permits.`;
 
 export const formatCurrency = (amount: number | string, currency: string = 'USD'): string => {
   const num = typeof amount === 'number' ? amount : parseFloat(amount) || 0;

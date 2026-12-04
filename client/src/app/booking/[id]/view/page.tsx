@@ -453,7 +453,7 @@ export default function PublicBookingViewPage() {
                   </div>
                 </div>
 
-                {/* 24/7 WhatsApp VIP Concierge Action Callout */}
+                {/* 24/7 WhatsApp Concierge Action Callout */}
                 <div className="p-5 rounded-2xl bg-gradient-to-r from-[#0d1e1c] via-[#0f2824] to-[#0d1e1c] border border-emerald-500/30 flex flex-col sm:flex-row items-center justify-between gap-4 print:hidden">
                   <div className="flex items-center gap-3.5 text-center sm:text-left">
                     <div className="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">

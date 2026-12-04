@@ -401,7 +401,7 @@ class Invoice
             'swift_code' => 'CCEYLKLX',
             'additional_instructions' => 'Please include your Invoice Number in the transfer remarks.',
             'default_currency' => 'USD',
-            'default_notes' => "Thank you for choosing Sapphire Trails.\n- Full payment is required 48 hours prior to tour departure unless cash on arrival was confirmed.\n- Free rescheduling available up to 72 hours prior to scheduled tour time.\n- All tours include private VIP transportation, licensed gemologist guide, and mining permits.",
+            'default_notes' => "Thank you for choosing Sapphire Trails.\n- Full payment is required 48 hours prior to tour departure unless cash on arrival was confirmed.\n- Free rescheduling available up to 72 hours prior to scheduled tour time.\n- All tours include private transportation, licensed gemologist guide, and mining permits.",
         ];
     }
 

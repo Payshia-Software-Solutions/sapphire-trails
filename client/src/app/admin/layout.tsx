@@ -171,7 +171,7 @@ export default function AdminLayout({
                     >
                       <Link href="/profile" onClick={() => setIsSheetOpen(false)}>
                         <UserCheck className="mr-2 h-4 w-4 text-amber-300" />
-                        <span>VIP Member Portal</span>
+                        <span>Member Portal</span>
                       </Link>
                     </Button>
                     <Button
@@ -253,7 +253,7 @@ export default function AdminLayout({
                       <Link href="/admin/profile">Admin Profile</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="cursor-pointer text-xs">
-                      <Link href="/profile">VIP Member Portal</Link>
+                      <Link href="/profile">Member Portal</Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className="cursor-pointer text-xs">
                       <Link href="/" target="_blank" rel="noopener noreferrer">

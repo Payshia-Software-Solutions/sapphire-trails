@@ -613,7 +613,7 @@ export const defaultSiteContent: SiteContentData = {
           src: 'https://content-provider.payshia.com/sapphire-trail/images/tour-6-optimized.webp', 
           alt: 'Guest exploring active gem mining pits on an exclusive Sri Lankan gem tour.', 
           hint: 'tourist thumbs up',
-          hoverDescription: 'An unforgettable adventure. Our guests enjoy exclusive VIP access on certified Ratnapura gem mine tours.'
+          hoverDescription: 'An unforgettable adventure. Our guests enjoy exclusive access on certified Ratnapura gem mine tours.'
         },
         { 
           src: 'https://content-provider.payshia.com/sapphire-trail/images/tour-7-optimized.webp', 
@@ -630,7 +630,7 @@ export const defaultSiteContent: SiteContentData = {
       ]
     },
     toursHeader: {
-      tagline: 'Private VIP Itineraries',
+      tagline: 'Private Itineraries',
       heading: 'Signature Sri Lankan Gem Mine Tours & Packages',
       subtitle: 'All-inclusive private gem mining tours in Ratnapura (Rathnapura) with certified gemologists, active pit descents, river washing, and luxury transfers.'
     },
@@ -671,7 +671,7 @@ export const defaultSiteContent: SiteContentData = {
     hero: {
       tagline: "The Guardians of Ceylon's Sapphire Legacy",
       title: 'About Sapphire Trails',
-      subtitle: "Backed by 29+ years of hospitality excellence at Grand Silver Ray, we lead ethical, VIP gemological journeys into Sri Lanka's most legendary sapphire mines.",
+      subtitle: "Backed by 29+ years of hospitality excellence at Grand Silver Ray, we lead ethical gemological journeys into Sri Lanka's most legendary sapphire mines.",
       image: 'https://content-provider.payshia.com/sapphire-trail/images/tour-11-optimized.webp',
     },
     // 2. Metrics
@@ -693,7 +693,7 @@ export const defaultSiteContent: SiteContentData = {
       image3: 'https://content-provider.payshia.com/sapphire-trail/images/tour-6-optimized.webp',
       badge1: { year: 'EST. 1997', title: 'Hospitality Roots', desc: 'Grand Silver Ray founded as Ratnapura’s premier landmark resort.' },
       badge2: { year: 'EST. 2015', title: 'Ethical Mine Alliances', desc: 'Securing exclusive partnerships with certified artisan mining families.' },
-      badge3: { year: 'TODAY', title: 'Global Gem Tours', desc: 'Sri Lanka’s highest rated VIP gemological tour operator.' },
+      badge3: { year: 'TODAY', title: 'Global Gem Tours', desc: 'Sri Lanka’s highest rated gemological tour operator.' },
     },
 
     // 4. Experience
@@ -751,7 +751,7 @@ export const defaultSiteContent: SiteContentData = {
           ]
         },
         {
-          title: 'VIP Safety Protocols',
+          title: 'Safety Protocols',
           badge: 'International Standards',
           description: 'Unlike informal or hazardous tours, our expeditions follow rigorous engineering safety guidelines. We provide professional PPE, timber shaft stabilization audits, and full liability coverage.',
           points: [
@@ -822,13 +822,13 @@ export const defaultSiteContent: SiteContentData = {
       badge1: 'National Gem & Jewellery Authority (NGJA) Licensed',
       badge2: 'Sri Lanka Tourism Development Authority (SLTDA) Approved',
       badge3: '100% Certified Ethical Conflict-Free Sourcing',
-      badge4: 'Full Liability Insurance & VIP Safety Protocols',
+      badge4: 'Full Liability Insurance & Safety Protocols',
     },
     // 9. Executive CTA
     cta: {
       tagline: 'Curate Your Once-in-a-Lifetime Adventure',
       heading: 'Ready to Walk the Storied Trails of Royal Ceylon Sapphires?',
-      subtitle: 'Whether you seek a private single-day mining excursion or an all-inclusive VIP multi-day gemological vacation with luxury resort suites, our concierges are ready to craft your bespoke itinerary.',
+      subtitle: 'Whether you seek a private single-day mining excursion or an all-inclusive multi-day gemological vacation with luxury resort suites, our concierges are ready to craft your bespoke itinerary.',
       primaryButtonText: 'Book Your Private Gem Tour',
       secondaryButtonText: 'Chat on WhatsApp (+94 76 375 6688)',
     },
@@ -840,7 +840,7 @@ export const defaultSiteContent: SiteContentData = {
   // 3. Tours Page
   tours: {
     hero: {
-      tagline: 'Private VIP Gemological Expeditions',
+      tagline: 'Private Gemological Expeditions',
       title: 'Curated Gem Mine Tours',
       subtitle: 'Step into active, timber-lined sapphire pits, wash raw river gravels, and hand-select certified Ceylon sapphires guided by licensed senior gemologists.',
       image: 'https://content-provider.payshia.com/sapphire-trail/images/img35.webp',
@@ -861,7 +861,7 @@ export const defaultSiteContent: SiteContentData = {
       { title: '100% Private & Safe', description: 'Never merged with external groups. You receive dedicated private access, safety gear, and licensed supervision.' },
       { title: 'Active Pit Mine Descent', description: 'Authentic timber-lined mining pits in Ratnapura, accompanied by seasoned local artisan miners.' },
       { title: 'Senior Gemologist Guide', description: 'Learn direct optical sorting, color grading, and rough sapphire identification with licensed professionals.' },
-      { title: 'VIP Chauffeur Transport', description: 'Complimentary luxury AC transfers available from Colombo, Bandaranaike Airport (CMB), Galle, or Kandy.' },
+      { title: 'Chauffeur Transport', description: 'Complimentary luxury AC transfers available from Colombo, Bandaranaike Airport (CMB), Galle, or Kandy.' },
     ],
     sectionVisibility: {
       hero: true,
@@ -884,12 +884,12 @@ export const defaultSiteContent: SiteContentData = {
     hero: {
       tagline: '5-Day Atelier Engagement Ring Crafting',
       title: 'Custom Proposal & Bespoke Ring Package',
-      subtitle: 'Embark on a private VIP gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.',
+      subtitle: 'Embark on a private gem mine tour in Ratnapura, select your certified Ceylon sapphire directly at the source, and receive your handcrafted engagement ring in 5 working days.',
     },
     overview: {
       heading: 'A Romantic Journey in the City of Gems',
       tagline: 'GEM TOUR • BESPOKE RING • 5-DAY DELIVERY',
-      paragraph1: 'Make your marriage proposal truly unforgettable with our exclusive bespoke package. Begin with a private VIP expedition to the world-renowned gem mines of Ratnapura. With guidance from certified gemologists, select your natural, ethically sourced Ceylon Sapphire directly at the source.',
+      paragraph1: 'Make your marriage proposal truly unforgettable with our exclusive bespoke package. Begin with a private expedition to the world-renowned gem mines of Ratnapura. With guidance from certified gemologists, select your natural, ethically sourced Ceylon Sapphire directly at the source.',
       paragraph2: 'Collaborate with master designers on custom 3D CAD modeling tailored to your partner’s style. Our atelier goldsmiths precision-craft, stone-set, and hallmark your bespoke ring in just 5 working days, followed by discreet, insured delivery to your resort or proposal venue.',
       image: 'https://content-provider.payshia.com/sapphire-trail/images/tour-7-optimized.webp',
       primaryButtonText: 'Inquire For Custom Quote',
@@ -901,7 +901,7 @@ export const defaultSiteContent: SiteContentData = {
       items: [
         {
           title: 'Ratnapura Mine Expedition',
-          description: 'Private VIP tour to active sapphire mines. Descend safely into a traditional pit and experience hands-on gem gravel washing.',
+          description: 'Private tour to active sapphire mines. Descend safely into a traditional pit and experience hands-on gem gravel washing.',
           image: 'https://content-provider.payshia.com/sapphire-trail/images/tour-1-optimized.webp',
         },
         {
@@ -930,13 +930,13 @@ export const defaultSiteContent: SiteContentData = {
           step: 'Day 1 (Morning)',
           time: 'Step 01',
           title: 'Private Mine Tour & Sourcing Expedition',
-          description: 'Begin your romantic journey with a private VIP tour to our ethical sapphire mines in Ratnapura. Descend safely into a traditional pit, witness natural illam gravel extraction, and learn centuries-old washing traditions firsthand.',
+          description: 'Begin your romantic journey with a private tour to our ethical sapphire mines in Ratnapura. Descend safely into a traditional pit, witness natural illam gravel extraction, and learn centuries-old washing traditions firsthand.',
         },
         {
           step: 'Day 1 (Afternoon)',
           time: 'Step 02',
           title: '1-on-1 Gem Selection with Certified Gemologists',
-          description: 'Sit down in our private VIP gem lounge at Grand Silver Ray. Browse an exquisite collection of ethically mined Ceylon Sapphires (Royal Blue, Padparadscha, Pink, Yellow, Ruby) with official NGJA/GIA certificates.',
+          description: 'Sit down in our private gem lounge at Grand Silver Ray. Browse an exquisite collection of ethically mined Ceylon Sapphires (Royal Blue, Padparadscha, Pink, Yellow, Ruby) with official NGJA/GIA certificates.',
         },
         {
           step: 'Day 2',

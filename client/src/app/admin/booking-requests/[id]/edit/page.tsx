@@ -549,7 +549,7 @@ export default function EditBookingPage() {
             <CardContent className="pt-4">
               <Textarea
                 rows={3}
-                placeholder="e.g. VIP pickup arranged at 07:00 AM from Cinnamon Grand. Cash balance to collect: $120."
+                placeholder="e.g. Pickup arranged at 07:00 AM from Cinnamon Grand. Cash balance to collect: $120."
                 value={adminNotes}
                 onChange={e => setAdminNotes(e.target.value)}
                 className="text-xs leading-relaxed"
@@ -602,7 +602,7 @@ export default function EditBookingPage() {
                     <SelectItem value="booking_com">Booking.com</SelectItem>
                     <SelectItem value="agoda">Agoda</SelectItem>
                     <SelectItem value="viator">Viator / TripAdvisor</SelectItem>
-                    <SelectItem value="phone_direct">Direct VIP Phone / Email</SelectItem>
+                    <SelectItem value="phone_direct">Direct Phone / Email</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

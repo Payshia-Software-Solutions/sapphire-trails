@@ -192,7 +192,7 @@ export function AuthForm() {
               <Gem className="h-3 w-3" />
               <span>Sapphire Trails</span>
             </div>
-            <h1 className="font-brand text-2xl font-bold text-foreground">VIP Guest Portal</h1>
+            <h1 className="font-brand text-2xl font-bold text-foreground">Guest Portal</h1>
           </div>
 
           <Tabs defaultValue="login" value={activeTab} className="w-full" onValueChange={handleTabChange}>

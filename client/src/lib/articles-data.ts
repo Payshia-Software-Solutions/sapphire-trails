@@ -270,7 +270,7 @@ export const initialArticles: ArticleItem[] = [
       </p>
       <div class="my-8 p-6 rounded-2xl bg-primary/[0.08] border border-primary/30 not-prose text-center">
         <h3 class="text-xl font-headline font-bold text-foreground mb-2">Ready to Experience Sri Lanka's Premier Gem Mine Tour?</h3>
-        <p class="text-sm text-muted-foreground mb-4 max-w-xl mx-auto">Book your private expedition today with certified gemologists, VIP transport, and complete safety gear.</p>
+        <p class="text-sm text-muted-foreground mb-4 max-w-xl mx-auto">Book your private expedition today with certified gemologists, transport, and complete safety gear.</p>
         <a href="/tours" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-transform hover:scale-105 shadow-md">
           Explore Gem Mine Tour Packages
         </a>
@@ -336,7 +336,7 @@ export const initialArticles: ArticleItem[] = [
 
       <div class="my-8 p-6 rounded-2xl bg-primary/[0.08] border border-primary/30 not-prose text-center">
         <h3 class="text-xl font-headline font-bold text-foreground mb-2">Book Your Authentic Gem Mine Tour Today</h3>
-        <p class="text-sm text-muted-foreground mb-4 max-w-xl mx-auto">Join Sapphire Trails for an all-inclusive VIP gem mine tour with luxury private transfers from Colombo, Galle, or Kandy.</p>
+        <p class="text-sm text-muted-foreground mb-4 max-w-xl mx-auto">Join Sapphire Trails for an all-inclusive gem mine tour with luxury private transfers from Colombo, Galle, or Kandy.</p>
         <a href="/booking" class="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary text-primary-foreground font-semibold text-xs hover:bg-primary/90 transition-transform hover:scale-105 shadow-md">
           Reserve Your Gem Mine Tour
         </a>
@@ -420,7 +420,7 @@ export const initialArticles: ArticleItem[] = [
     slug: 'the-ultimate-gem-mining-tour-experience-sri-lanka',
     title: 'The Ultimate Gem Mining Tour in Sri Lanka: How Artisanal Sapphire Extraction Works',
     subtitle: 'From descending traditional timbered pits to washing raw illam gravel, discover why an authentic gem mining tour is Sri Lanka’s ultimate hands-on adventure.',
-    description: 'Experience the ultimate gem mining tour in Sri Lanka. Learn how artisanal miners extract raw Ceylon sapphires, participate in traditional illam washing, and explore private VIP gem mining tour itineraries with Sapphire Trails.',
+    description: 'Experience the ultimate gem mining tour in Sri Lanka. Learn how artisanal miners extract raw Ceylon sapphires, participate in traditional illam washing, and explore private gem mining tour itineraries with Sapphire Trails.',
     imageUrl: 'https://content-provider.payshia.com/sapphire-trail/images/tour-1-optimized.webp',
     imageHint: 'authentic gem mining tour pit descent Sri Lanka',
     category: 'Adventure & Geology',

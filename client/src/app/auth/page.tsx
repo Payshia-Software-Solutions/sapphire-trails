@@ -6,7 +6,7 @@ import { AuthForm } from '@/components/auth/auth-form';
 import { LoaderCircle } from 'lucide-react';
 
 export const metadata: Metadata = {
-  title: 'Sign In | Sapphire Trails VIP Guest Portal',
+  title: 'Sign In | Sapphire Trails Guest Portal',
   description:
     'Sign in or create your Sapphire Trails account to manage Ratnapura gem mine expeditions, view digital invoices, and join our referral agent program.',
 };

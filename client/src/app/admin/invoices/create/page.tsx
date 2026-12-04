@@ -365,7 +365,7 @@ ${data.additional_instructions ? `Reference: ${data.additional_instructions}` : 
                 <Input
                   value={tourTitle}
                   onChange={e => setTourTitle(e.target.value)}
-                  placeholder="e.g. The Master Gemologist VIP Expedition"
+                  placeholder="e.g. The Master Gemologist Expedition"
                   className="h-9 text-xs"
                 />
               </div>
@@ -436,7 +436,7 @@ ${data.additional_instructions ? `Reference: ${data.additional_instructions}` : 
                   3. Line Items &amp; Pricing Breakdown
                 </CardTitle>
                 <CardDescription className="text-xs">
-                  Itemize tour packages, VIP transportation, private gemologist consulting, and add-ons.
+                  Itemize tour packages, transportation, private gemologist consulting, and add-ons.
                 </CardDescription>
               </div>
               <Button type="button" variant="outline" size="sm" onClick={addItemRow} className="gap-1 text-xs text-primary border-primary/30">
@@ -450,7 +450,7 @@ ${data.additional_instructions ? `Reference: ${data.additional_instructions}` : 
                   <div className="flex-1 w-full space-y-1">
                     <span className="text-[10px] text-muted-foreground font-semibold">Item #{idx + 1} Description *</span>
                     <Input
-                      placeholder="e.g. VIP Helitour Transfer / Private Mining Pit Permit"
+                      placeholder="e.g. Helitour Transfer / Private Mining Pit Permit"
                       value={item.description}
                       onChange={e => handleItemChange(idx, 'description', e.target.value)}
                       required

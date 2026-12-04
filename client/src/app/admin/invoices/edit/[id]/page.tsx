@@ -383,7 +383,7 @@ export default function EditInvoicePage() {
                 <div className="flex-1 w-full space-y-1">
                   <span className="text-[10px] text-muted-foreground font-semibold">Item #{idx + 1} Description *</span>
                   <Input
-                    placeholder="e.g. VIP Helitour Transfer / Private Mining Pit Permit"
+                    placeholder="e.g. Helitour Transfer / Private Mining Pit Permit"
                     value={item.description}
                     onChange={e => handleItemChange(idx, 'description', e.target.value)}
                     required

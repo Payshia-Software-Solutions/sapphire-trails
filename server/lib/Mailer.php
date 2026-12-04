@@ -605,7 +605,7 @@ class Mailer
             <td style=\"padding: 12px 0 6px 8px; vertical-align: top; width: 33%;\">
               <span style=\"display: inline-block; width: 22px; height: 22px; border-radius: 50%; background-color: #0B1E38; color: #FFFFFF; font-weight: 700; font-size: 11px; text-align: center; line-height: 22px; margin-bottom: 6px;\">3</span>
               <p style=\"margin: 0; color: #0B1E38; font-size: 12px; font-weight: 700;\">Expedition Day</p>
-              <p style=\"margin: 3px 0 0 0; color: #64748B; font-size: 11px; line-height: 1.4;\">VIP private pickup at your location.</p>
+              <p style=\"margin: 3px 0 0 0; color: #64748B; font-size: 11px; line-height: 1.4;\">Private pickup at your location.</p>
             </td>
           </tr>
         </table>
