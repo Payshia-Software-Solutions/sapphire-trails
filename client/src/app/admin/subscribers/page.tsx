@@ -620,7 +620,7 @@ export default function SubscribersPage() {
               <label className="font-semibold text-foreground">Email Subject Line *</label>
               <Input
                 required
-                placeholder="e.g. Exclusive Invitation: New Ratnapura VIP Gem Pit Itineraries for 2026"
+                placeholder="e.g. Exclusive Invitation: New Ratnapura Gem Pit Itineraries for 2026"
                 value={broadcastSubject}
                 onChange={e => setBroadcastSubject(e.target.value)}
                 className="text-xs h-10 bg-background"
@@ -705,7 +705,7 @@ export default function SubscribersPage() {
             <div className="space-y-1.5">
               <label className="font-semibold text-foreground">Lead Source</label>
               <Input
-                placeholder="e.g. VIP Exhibition, Trade Show, Direct"
+                placeholder="e.g. Exhibition, Trade Show, Direct"
                 value={newSource}
                 onChange={e => setNewSource(e.target.value)}
                 className="text-xs h-10 bg-background"

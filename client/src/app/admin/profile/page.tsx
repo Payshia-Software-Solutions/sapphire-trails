@@ -116,7 +116,7 @@ export default function AdminProfilePage() {
         <Button asChild variant="outline" size="sm" className="rounded-xl text-xs h-9 px-4 w-fit">
           <Link href="/profile">
             <UserCheck className="mr-1.5 h-3.5 w-3.5 text-primary" />
-            <span>Open VIP Member Portal</span>
+            <span>Open Member Portal</span>
           </Link>
         </Button>
       </div>

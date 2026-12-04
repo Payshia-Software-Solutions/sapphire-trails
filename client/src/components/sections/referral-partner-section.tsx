@@ -29,7 +29,7 @@ const PARTNER_CATEGORIES = [
   {
     icon: Compass,
     title: 'Guides & Private Chauffeurs',
-    description: 'Partner with Sri Lanka’s premier VIP mine operator with transparent tracking.',
+    description: 'Partner with Sri Lanka’s premier mine operator with transparent tracking.',
   },
   {
     icon: Gem,

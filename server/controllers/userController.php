@@ -295,4 +295,16 @@ class UserController
             echo json_encode(['error' => 'Database error: ' . $e->getMessage()]);
         }
     }
+
+    /**
+     * Public: Expose Google OAuth Client ID (public non-secret identifier) for runtime web clients
+     */
+    public function getGoogleConfig()
+    {
+        $clientId = trim((string)Env::get('GOOGLE_CLIENT_ID', ''));
+        http_response_code(200);
+        header('Content-Type: application/json');
+        header('Cache-Control: no-store');
+        echo json_encode(['clientId' => $clientId]);
+    }
 }

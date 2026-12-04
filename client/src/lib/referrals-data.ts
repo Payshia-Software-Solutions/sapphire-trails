@@ -17,6 +17,9 @@ export interface ReferralSettings {
   attribution_days: number;
   require_admin_approval: boolean;
   auto_approve_on_booking_confirm: boolean;
+  /** Allow BASECODE+number codes (e.g. THILI10 = 10% guest discount) */
+  variant_codes_enabled: boolean;
+  max_variant_discount_percent: number;
 }
 
 export interface ReferralAgent {
@@ -33,6 +36,8 @@ export interface ReferralAgent {
   guest_discount_value?: number | null;
   discount_bear_mode?: DiscountBearMode | null;
   agent_discount_share_percent?: number | null;
+  /** Per-agent cap for variant codes (THILI10); null = global setting */
+  max_variant_discount_percent?: number | null;
   total_clicks: number;
   approved_by?: number | null;
   approved_at?: string | null;
@@ -178,4 +183,46 @@ export function calculateReferralPreview(grossAmount: number, settings: Partial<
     companyNetRevenue,
     agentSharePct,
   };
+}
+
+/** Reserved / offensive words. Keep in sync with server/models/Referral.php */
+const BLOCKED_CONTAINS = ['ADMIN', 'SAPPHIRE', 'STAFF', 'OFFICIAL', 'SUPPORT', 'DISCOUNT', 'PROMO', 'COUPON', 'VOUCHER', 'FREE', 'REFUND', 'TEST', 'DEMO', 'NULL', 'FUCK', 'SHIT', 'BITCH', 'CUNT', 'DICK', 'PUSSY', 'PORN', 'NIGGER', 'NIGGA', 'WHORE', 'SLUT', 'BASTARD', 'RAPE', 'NAZI', 'HITLER', 'PAKAYA', 'HUTHTHA', 'HUTTA', 'PUKA', 'KARIYA', 'BALLA', 'WESI', 'HUKA', 'KIMBA'];
+const BLOCKED_EXACT = ['ASS', 'SEX', 'FAG', 'GOD', 'OWNER', 'ROOT', 'SYSTEM', 'GUEST', 'USER', 'ST', 'STL', 'BOOK', 'BOOKING', 'TOUR', 'TOURS', 'GEM', 'GEMS', 'OFFER', 'SALE', 'DEAL'];
+
+/** Keep only letters, uppercase. Codes never contain numbers (numbers = discount, e.g. THILI10). */
+export function sanitizeReferralCode(value: string): string {
+  return value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 20);
+}
+
+/** Returns an error message, or null if the code is valid. Empty is allowed when optional. */
+export function validateReferralCode(code: string, optional = false): string | null {
+  const c = code.trim().toUpperCase();
+  if (!c) return optional ? null : 'Referral code is required.';
+  if (!/^[A-Z]{3,20}$/.test(c)) return 'Use 3-20 letters only (no numbers or symbols).';
+  if (BLOCKED_EXACT.includes(c) || BLOCKED_CONTAINS.some((w) => c.includes(w))) {
+    return 'This code contains a reserved or inappropriate word.';
+  }
+  return null;
+}
+
+/**
+ * Highest variant discount % the agent's share can be covered by their commission.
+ * Above this, the agent's net commission hits $0 and the company absorbs the rest.
+ * Returns null when there is no fixed limit (company bears all, or fixed-amount commission).
+ */
+export function safeMaxVariantDiscount(rules: {
+  commission_type: string;
+  commission_value: number;
+  commission_basis?: string;
+  discount_bear_mode: string;
+  agent_discount_share_percent: number;
+}): number | null {
+  if (rules.commission_type !== 'percentage') return null;
+  const share =
+    rules.discount_bear_mode === 'company' ? 0 : rules.discount_bear_mode === 'agent' ? 100 : Number(rules.agent_discount_share_percent);
+  if (share <= 0) return null;
+  const c = Number(rules.commission_value);
+  // gross: d*s <= c  |  net: d*s <= c*(1-d)  (all as fractions)
+  const d = rules.commission_basis === 'net' ? c / (share / 100 + c / 100) : (c * 100) / share;
+  return Math.floor(Math.min(100, d) * 100) / 100;
 }

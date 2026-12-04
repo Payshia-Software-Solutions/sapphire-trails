@@ -75,7 +75,7 @@ export const initialReviews: ReviewItem[] = [
     date: "January 2026",
     rating: 5,
     avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
-    review: "An extraordinary VIP tour. The helicopter arrival from Colombo directly to Ratnapura, the private gem testing lab consultation, and lunch by the river were world class.",
+    review: "An extraordinary tour. The helicopter arrival from Colombo directly to Ratnapura, the private gem testing lab consultation, and lunch by the river were world class.",
     source: 'tripadvisor',
     featured: false,
     status: 'published'

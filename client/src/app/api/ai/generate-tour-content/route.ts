@@ -15,7 +15,7 @@ const LUXURY_TOUR_KNOWLEDGE_BASE: Record<string, any> = {
     duration: '06 - 08 Hours',
     price: '$120',
     priceSuffix: 'per person',
-    tourPageDescription: 'Step into the storied world of Ceylon Sapphires on this immersive private day tour. Journey deep into the lush valleys of Ratnapura accompanied by an expert gemologist guide.\n\nExperience exclusive VIP access to an active traditional timber-shored gem pit, try your hand at basket-washing raw illam gravel in pristine mountain streams, visit a master lapidary cutting workshop to witness rough stones transformed into brilliant faceted jewels, and navigate the vibrant morning street bourse of the world-famous Ratnapura Gem Market.',
+    tourPageDescription: 'Step into the storied world of Ceylon Sapphires on this immersive private day tour. Journey deep into the lush valleys of Ratnapura accompanied by an expert gemologist guide.\n\nExperience exclusive access to an active traditional timber-shored gem pit, try your hand at basket-washing raw illam gravel in pristine mountain streams, visit a master lapidary cutting workshop to witness rough stones transformed into brilliant faceted jewels, and navigate the vibrant morning street bourse of the world-famous Ratnapura Gem Market.',
     tourHighlights: [
       { icon: 'Gem', title: 'Active Underground Mine Access', description: 'Descend safely into a traditional timber-framed shaft and witness miners extract gem-bearing gravel.' },
       { icon: 'Waves', title: 'Hands-on Illam Washing', description: 'Master the traditional conical wicker basket technique to pan and wash raw illam gravel in mountain streams.' },
@@ -25,7 +25,7 @@ const LUXURY_TOUR_KNOWLEDGE_BASE: Record<string, any> = {
       { icon: 'Utensils', title: 'Authentic Ceylon Lunch', description: 'Enjoy an authentic 5-course Sri Lankan curry lunch served at our scenic private tea lounge.' }
     ],
     itinerary: [
-      { time: '08:30 AM', title: 'Private VIP Hotel Pickup & Welcome Briefing', description: 'Chauffeured pickup in a luxury air-conditioned vehicle with refreshing Ceylon king coconut water and tour orientation.' },
+      { time: '08:30 AM', title: 'Private Hotel Pickup & Welcome Briefing', description: 'Chauffeured pickup in a luxury air-conditioned vehicle with refreshing Ceylon king coconut water and tour orientation.' },
       { time: '09:30 AM', title: 'Active Gem Mine Descent & Illam Extraction', description: 'Arrive at a certified active gem pit. Put on safety gear and explore the timber-lined tunnels with seasoned miners.' },
       { time: '11:00 AM', title: 'Hands-On Traditional Gem Panning Experience', description: 'Step into the washing stream with a conical basket (Wattiya) to wash raw gravel and spot glistening rough crystals.' },
       { time: '12:30 PM', title: 'Gourmet Sri Lankan Plantation Lunch', description: 'Relax at a scenic hillside estate with a traditional 5-course organic lunch and fresh tropical fruits.' },
@@ -36,7 +36,7 @@ const LUXURY_TOUR_KNOWLEDGE_BASE: Record<string, any> = {
     inclusions: [
       { title: 'Private Luxury Air-Conditioned Transportation with Dedicated Chauffeur' },
       { title: 'Full Guidance by Certified Senior Gemologist Guide' },
-      { title: 'Exclusive VIP Access & Safety Gear for Active Gem Mines' },
+      { title: 'Exclusive Access & Safety Gear for Active Gem Mines' },
       { title: 'Hands-on Illam Washing & Gem Panning Experience' },
       { title: '5-Course Authentic Sri Lankan Lunch & Refreshments' },
       { title: 'Lapidary Workshop Entry & Gem Testing Equipment Demonstration' },
@@ -45,26 +45,26 @@ const LUXURY_TOUR_KNOWLEDGE_BASE: Record<string, any> = {
       { title: 'Complimentary Raw Ceylon Mineral Specimen' }
     ],
     meta_title: 'Book Gem Explorer Day Tour | Private Ratnapura Gem Mine Experience',
-    meta_description: 'Book the exclusive Gem Explorer Day Tour with Sapphire Trails. VIP active gem mine descent, hands-on basket panning, lapidary visit, and Ratnapura gem market tour.',
+    meta_description: 'Book the exclusive Gem Explorer Day Tour with Sapphire Trails. active gem mine descent, hands-on basket panning, lapidary visit, and Ratnapura gem market tour.',
     meta_keywords: 'Gem Explorer Day Tour, Ratnapura gem mine tour, Sri Lanka sapphire tour, gem panning experience, gem tour booking'
   },
   'exclusive gem mine tour hands-on discovery': {
-    tourPageTitle: 'Exclusive Gem Mine Tour: Hands-on Discovery & VIP Lapidary Masterclass',
+    tourPageTitle: 'Exclusive Gem Mine Tour: Hands-on Discovery & Lapidary Masterclass',
     homepageTitle: 'Exclusive Gem Mine Tour: Hands-on Discovery',
     homepageDescription: 'An exclusive private excursion with private gem mine descent, basket washing, and a private session with master gemstone cutters.',
     duration: 'Full Day (07 Hours)',
     price: '$150',
     priceSuffix: 'per person',
-    tourPageDescription: 'Embark on the pinnacle of Sri Lankan gemological journeys. This exclusive VIP tour grants privileged behind-the-scenes access to Ratnapura’s most prestigious gem mining sites.\n\nFrom deep underground shaft exploration to private hands-on gravel sorting alongside generational miners, you will gain an intimate understanding of how the world’s finest sapphires are unearthed and transformed into royal treasures.',
+    tourPageDescription: 'Embark on the pinnacle of Sri Lankan gemological journeys. This exclusive tour grants privileged behind-the-scenes access to Ratnapura’s most prestigious gem mining sites.\n\nFrom deep underground shaft exploration to private hands-on gravel sorting alongside generational miners, you will gain an intimate understanding of how the world’s finest sapphires are unearthed and transformed into royal treasures.',
     tourHighlights: [
-      { icon: 'Gem', title: 'VIP Deep Pit Exploration', description: 'Access authentic underground shafts equipped with modern safety gear and expert miners.' },
+      { icon: 'Gem', title: 'Deep Pit Exploration', description: 'Access authentic underground shafts equipped with modern safety gear and expert miners.' },
       { icon: 'Waves', title: 'Personal Illam Washing Basin', description: 'Pan raw gravel with your own basket with personal guidance on identifying sapphire crystal shapes.' },
       { icon: 'Award', title: 'Gemology Lab & Testing Session', description: 'Hands-on test of refractive index, specific gravity, and inclusions using professional gemological loupes.' },
       { icon: 'Coffee', title: 'High-Tea at Historic Gem Estate', description: 'Enjoy artisanal Ceylon tea and delicacies in a heritage gem merchant manor.' }
     ],
     itinerary: [
       { time: '08:00 AM', title: 'Chauffeured Hotel Departure', description: 'Private pickup in a luxury 4WD van with refreshments and introduction to Sri Lankan gem geology.' },
-      { time: '09:15 AM', title: 'VIP Mine Access & Shaft Exploration', description: 'Exclusive entry to active alluvial mining operations with personal safety escort.' },
+      { time: '09:15 AM', title: 'Mine Access & Shaft Exploration', description: 'Exclusive entry to active alluvial mining operations with personal safety escort.' },
       { time: '11:00 AM', title: 'Gravel Washing & Mineral Discovery', description: 'Traditional basket panning in fresh mountain water to uncover tourmalines, spinels, and sapphires.' },
       { time: '12:45 PM', title: 'Estate Lunch with Gem Merchant Family', description: 'Enjoy an authentic private multi-course feast featuring local delicacies and culinary heritage.' },
       { time: '02:30 PM', title: 'Lapidary Faceting & Heat Treatment Lab', description: 'Private masterclass on stone orientation, custom precision faceting, and traditional thermal enhancement.' },
@@ -119,7 +119,7 @@ export async function POST(request: Request) {
           { icon: 'Utensils', title: 'Gourmet Plantation Lunch', description: 'Authentic Sri Lankan multi-course culinary experience featuring locally sourced ingredients.' }
         ],
         itinerary: [
-          { time: '08:30 AM', title: 'Private VIP Hotel Pickup', description: 'Chauffeured pickup in a luxury air-conditioned vehicle with refreshments and tour briefing.' },
+          { time: '08:30 AM', title: 'Private Hotel Pickup', description: 'Chauffeured pickup in a luxury air-conditioned vehicle with refreshments and tour briefing.' },
           { time: '09:45 AM', title: 'Gem Mine Shaft Exploration', description: 'Arrive at the mining site for a guided safety briefing and underground shaft exploration.' },
           { time: '11:15 AM', title: 'Hands-on Gemstone Panning', description: 'Experience the thrill of panning raw illam gravel in traditional wicker baskets.' },
           { time: '01:00 PM', title: 'Traditional Plantation Lunch', description: 'Relax with an authentic 5-course lunch overlooking scenic tropical hillsides.' },

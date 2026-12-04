@@ -439,7 +439,7 @@ export default function ProfilePage() {
       {
         id: 'account',
         label: 'Personal Details',
-        description: 'Contact & VIP profile',
+        description: 'Contact & profile',
         icon: UserIcon,
       },
       {
@@ -456,7 +456,7 @@ export default function ProfilePage() {
     () =>
       getWhatsappUrl(
         content,
-        `Hello Sapphire Trails Concierge, I am ${user?.name || 'a VIP Guest'} (${user?.email || ''}) reaching out from my member portal.`
+        `Hello Sapphire Trails Concierge, I am ${user?.name || 'a guest'} (${user?.email || ''}) reaching out from my member portal.`
       ),
     [content, user?.name, user?.email]
   );
@@ -468,7 +468,7 @@ export default function ProfilePage() {
         <main className="flex-1 flex items-center justify-center">
           <div className="flex flex-col items-center gap-3">
             <LoaderCircle className="h-8 w-8 text-primary animate-spin" />
-            <p className="text-sm text-muted-foreground font-medium">Loading VIP Guest Portal...</p>
+            <p className="text-sm text-muted-foreground font-medium">Loading Guest Portal...</p>
           </div>
         </main>
         <Footer />
@@ -494,7 +494,7 @@ export default function ProfilePage() {
           <div className="absolute inset-0 bg-gradient-to-br from-[#08111e]/95 via-[#08111e]/85 to-[#0b192c]/95 pointer-events-none" />
           <div className="absolute -top-24 right-0 w-96 h-96 bg-primary/15 rounded-full blur-3xl pointer-events-none" />
 
-          <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 relative z-10">
+          <div className="container mx-auto max-w-screen-2xl px-4 md:px-6 relative z-10">
             <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               {/* Identity Block */}
               <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left min-w-0 flex-1 w-full">
@@ -516,7 +516,7 @@ export default function ProfilePage() {
                       </Badge>
                     ) : (
                       <Badge className="bg-amber-500/15 text-amber-300 border border-amber-400/30 text-[10px] gap-1 font-semibold px-2.5 py-0.5">
-                        <Gem className="h-3 w-3 text-amber-400" /> VIP Expedition Club
+                        <Gem className="h-3 w-3 text-amber-400" /> Expedition Club
                       </Badge>
                     )}
                   </div>
@@ -619,7 +619,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Unified Portal Workspace */}
-        <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-7 sm:pt-10">
+        <div className="container mx-auto max-w-screen-2xl px-4 md:px-6 pt-7 sm:pt-10">
           {/* Mobile & Tablet Horizontal Navigation Pills */}
           <div className="lg:hidden mb-6 -mx-4 px-4 overflow-x-auto pb-1">
             <div className="inline-flex items-center gap-2 min-w-max bg-card border border-border/80 p-1.5 rounded-2xl shadow-sm" role="tablist">
@@ -965,7 +965,7 @@ export default function ProfilePage() {
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground max-w-md">
                         {bookingFilter === 'all'
-                          ? 'Reserve a private Ratnapura gemological journey to track your VIP permits, itineraries, and tax invoices here.'
+                          ? 'Reserve a private Ratnapura gemological journey to track your permits, itineraries, and tax invoices here.'
                           : 'Try switching the status filter above to inspect your other expedition requests.'}
                       </p>
                       {bookingFilter === 'all' ? (
@@ -1094,7 +1094,7 @@ export default function ProfilePage() {
               <div className="space-y-6">
                 <div className="border-b border-border/60 pb-4 space-y-1">
                   <h2 className="text-lg sm:text-xl font-headline font-bold text-foreground">
-                    Personal Details &amp; VIP Profile
+                    Personal Details &amp; Profile
                   </h2>
                   <p className="text-xs sm:text-sm text-muted-foreground">
                     Manage your verified traveler credentials for private transport coordination and mine access permits.
@@ -1308,7 +1308,7 @@ export default function ProfilePage() {
                           <span>Security Recommendations</span>
                         </CardTitle>
                         <CardDescription className="text-xs">
-                          Best practices for keeping your VIP portal protected.
+                          Best practices for keeping your portal protected.
                         </CardDescription>
                       </CardHeader>
                       <CardContent className="p-5 sm:p-6 pt-2 flex-1 space-y-3 text-xs text-muted-foreground">
@@ -1364,7 +1364,7 @@ export default function ProfilePage() {
                     24/7 Private Concierge
                   </p>
                   <p className="text-xs text-slate-300">
-                    Speak directly with our Sri Lanka gemologist desk for date changes or VIP transfers.
+                    Speak directly with our Sri Lanka gemologist desk for date changes or transfers.
                   </p>
                 </div>
               </div>

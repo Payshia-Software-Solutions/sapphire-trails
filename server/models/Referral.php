@@ -27,6 +27,10 @@ class Referral
             'attribution_days' => 30,
             'require_admin_approval' => true,
             'auto_approve_on_booking_confirm' => true,
+            // Variant codes: agents can share BASECODE + number (e.g. THILI5, THILI10)
+            // where the number is the guest discount %. Capped at this value.
+            'variant_codes_enabled' => true,
+            'max_variant_discount_percent' => 10.0,
         ];
     }
 
@@ -67,6 +71,8 @@ class Referral
             'attribution_days' => max(1, intval($data['attribution_days'] ?? $current['attribution_days'])),
             'require_admin_approval' => true,
             'auto_approve_on_booking_confirm' => isset($data['auto_approve_on_booking_confirm']) ? (bool)$data['auto_approve_on_booking_confirm'] : $current['auto_approve_on_booking_confirm'],
+            'variant_codes_enabled' => isset($data['variant_codes_enabled']) ? (bool)$data['variant_codes_enabled'] : (bool)$current['variant_codes_enabled'],
+            'max_variant_discount_percent' => min(100.0, max(0.0, floatval($data['max_variant_discount_percent'] ?? $current['max_variant_discount_percent']))),
         ]);
 
         if ($merged['commission_type'] === 'percentage') {
@@ -130,7 +136,61 @@ class Referral
             'min_booking_amount' => floatval($global['min_booking_amount'] ?? 0),
             'attribution_days' => intval($global['attribution_days'] ?? 30),
             'auto_approve_on_booking_confirm' => (bool)($global['auto_approve_on_booking_confirm'] ?? true),
+            'variant_codes_enabled' => (bool)($global['variant_codes_enabled'] ?? true),
+            'max_variant_discount_percent' => $this->resolveVariantMax($agent, $global),
         ];
+    }
+
+    /**
+     * Per-agent variant cap (NULL = use global setting)
+     */
+    private function resolveVariantMax(?array $agent, array $global): float
+    {
+        if ($agent && isset($agent['max_variant_discount_percent']) && $agent['max_variant_discount_percent'] !== null && $agent['max_variant_discount_percent'] !== '') {
+            return min(100.0, max(0.0, floatval($agent['max_variant_discount_percent'])));
+        }
+        return floatval($global['max_variant_discount_percent'] ?? 10);
+    }
+
+    /**
+     * Normalize an admin-supplied variant cap: '' / null => NULL (use global)
+     */
+    private function normalizeVariantMax($value): ?float
+    {
+        if ($value === '' || $value === null) {
+            return null;
+        }
+        return min(100.0, max(0.0, floatval($value)));
+    }
+
+    /**
+     * Add the max_variant_discount_percent column on databases that haven't run the migration yet
+     */
+    private function ensureVariantMaxColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'referral_agents' AND COLUMN_NAME = 'max_variant_discount_percent'
+        ");
+        $stmt->execute();
+        if ((int)$stmt->fetchColumn() === 0) {
+            $this->pdo->exec("ALTER TABLE `referral_agents` ADD COLUMN `max_variant_discount_percent` DECIMAL(5,2) NULL AFTER `agent_discount_share_percent`");
+        }
+    }
+
+    private function saveVariantMax(int $agentId, array $data): void
+    {
+        if (!array_key_exists('max_variant_discount_percent', $data)) {
+            return;
+        }
+        $this->ensureVariantMaxColumn();
+        $stmt = $this->pdo->prepare("UPDATE referral_agents SET max_variant_discount_percent = ? WHERE id = ?");
+        $stmt->execute([$this->normalizeVariantMax($data['max_variant_discount_percent']), $agentId]);
     }
 
     /**
@@ -200,40 +260,153 @@ class Referral
     }
 
     /**
-     * Generate a short, memorable unique referral code (e.g. THILINA or THILIN24)
+     * Clean a code to the allowed format: uppercase letters only.
+     * Codes must never contain digits, because a trailing number means a discount (THILI10 = 10%).
+     */
+    public function sanitizeCode(string $code): string
+    {
+        return strtoupper(preg_replace('/[^a-zA-Z]/', '', trim($code)));
+    }
+
+    /**
+     * Reserved / offensive words. Keep in sync with client/src/lib/referrals-data.ts
+     * BLOCKED_CONTAINS: rejected anywhere inside a code. BLOCKED_EXACT: rejected only as the whole code
+     * (short words like ASS would otherwise block real names such as HASSAN).
+     */
+    private const BLOCKED_CONTAINS = ['ADMIN', 'SAPPHIRE', 'STAFF', 'OFFICIAL', 'SUPPORT', 'DISCOUNT', 'PROMO', 'COUPON', 'VOUCHER', 'FREE', 'REFUND', 'TEST', 'DEMO', 'NULL', 'FUCK', 'SHIT', 'BITCH', 'CUNT', 'DICK', 'PUSSY', 'PORN', 'NIGGER', 'NIGGA', 'WHORE', 'SLUT', 'BASTARD', 'RAPE', 'NAZI', 'HITLER', 'PAKAYA', 'HUTHTHA', 'HUTTA', 'PUKA', 'KARIYA', 'BALLA', 'WESI', 'HUKA', 'KIMBA'];
+    private const BLOCKED_EXACT = ['ASS', 'SEX', 'FAG', 'GOD', 'OWNER', 'ROOT', 'SYSTEM', 'GUEST', 'USER', 'ST', 'STL', 'BOOK', 'BOOKING', 'TOUR', 'TOURS', 'GEM', 'GEMS', 'OFFER', 'SALE', 'DEAL'];
+
+    /**
+     * Returns the blocked word found in a code, or null if the code is allowed.
+     */
+    public function findBlockedWord(string $code): ?string
+    {
+        $code = strtoupper($code);
+        if (in_array($code, self::BLOCKED_EXACT, true)) {
+            return $code;
+        }
+        foreach (self::BLOCKED_CONTAINS as $word) {
+            if (strpos($code, $word) !== false) {
+                return $word;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Validate an admin/user-chosen code. Throws on invalid format or blocked words.
+     */
+    private function assertValidCode(string $code): void
+    {
+        if (!preg_match('/^[A-Z]{3,20}$/', $code)) {
+            throw new Exception('Referral code must be 3-20 letters only (no numbers or symbols). Numbers are added by agents for discounts, e.g. THILI10.');
+        }
+        if ($this->findBlockedWord($code) !== null) {
+            throw new Exception('This referral code contains a reserved or inappropriate word. Please choose a different code.');
+        }
+    }
+
+    private function isUsableCode(string $code): bool
+    {
+        return strlen($code) >= 3 && $this->findBlockedWord($code) === null && !$this->getAgentByCode($code);
+    }
+
+    /**
+     * Generate a short, memorable unique referral code from letters only (e.g. THILINA, THILIR, THILIA)
      */
     public function generateUniqueCode(string $name, ?string $preferred = null): string
     {
         if ($preferred) {
-            $candidate = strtoupper(preg_replace('/[^a-zA-Z0-9\-_]/', '', trim($preferred)));
-            if (strlen($candidate) >= 3 && !$this->getAgentByCode($candidate)) {
-                return substr($candidate, 0, 24);
+            $candidate = substr($this->sanitizeCode($preferred), 0, 20);
+            if ($this->isUsableCode($candidate)) {
+                return $candidate;
             }
         }
 
-        // Use clean first name first (e.g. "Thilina Perera" -> "THILINA")
-        $firstWord = preg_split('/\s+/', trim($name))[0] ?? $name;
-        $clean = strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', $firstWord));
-        $clean = substr($clean, 0, 8);
-        if (strlen($clean) < 3) {
-            $clean = 'GEM';
+        $words = array_values(array_filter(array_map(
+            fn($w) => $this->sanitizeCode($w),
+            preg_split('/\s+/', trim($name)) ?: []
+        )));
+        $first = substr($words[0] ?? '', 0, 8);
+        if (strlen($first) < 3 || $this->findBlockedWord($first) !== null) {
+            $first = 'TRAIL';
         }
 
-        if (strlen($clean) >= 4 && !$this->getAgentByCode($clean)) {
-            return $clean;
+        $candidates = [];
+        if (strlen($first) >= 4) {
+            $candidates[] = $first; // THILINA
+        }
+        $prefix = substr($first, 0, 5);
+        // Add initials of the other name words: THILI + R (Ruwan) => THILIR
+        for ($k = 1; $k < count($words); $k++) {
+            $candidates[] = $prefix . substr($words[$k], 0, 1);
+            $candidates[] = $prefix . substr($words[$k], 0, 2);
+        }
+        foreach ($candidates as $candidate) {
+            if ($this->isUsableCode($candidate)) {
+                return $candidate;
+            }
         }
 
-        // Fallback: short prefix + 2 digits (e.g. THILI24)
-        $prefix = substr($clean, 0, 5);
-        for ($i = 0; $i < 20; $i++) {
-            $suffix = (string)random_int(10, 99);
-            $code = $prefix . $suffix;
-            if (!$this->getAgentByCode($code)) {
+        // Fallback: prefix + letter suffix (THILIA, THILIB ... THILIAA ...)
+        foreach (['', 'A'] as $lead) {
+            foreach (range('A', 'Z') as $letter) {
+                $code = $prefix . $lead . $letter;
+                if ($this->isUsableCode($code)) {
+                    return $code;
+                }
+            }
+        }
+        for ($i = 0; $i < 50; $i++) {
+            $code = $prefix . chr(random_int(65, 90)) . chr(random_int(65, 90)) . chr(random_int(65, 90));
+            if ($this->isUsableCode($code)) {
                 return $code;
             }
         }
+        throw new Exception('Could not generate a unique referral code');
+    }
 
-        return substr($clean, 0, 4) . random_int(100, 999);
+    /**
+     * Rename existing codes that contain digits or symbols (e.g. THILI27, ST-THILINAP-5589)
+     * to letter-only codes. The old code is kept in legacy_referral_code so shared links keep working.
+     * Safe to call repeatedly; does nothing once all codes are clean.
+     */
+    public function normalizeLegacyCodes(): int
+    {
+        $this->ensureLegacyCodeColumn();
+        $rows = $this->pdo->query("
+            SELECT ra.id, ra.referral_code, ra.legacy_referral_code, u.name AS user_name
+            FROM referral_agents ra
+            INNER JOIN users u ON ra.user_id = u.id
+            WHERE ra.referral_code IS NOT NULL AND ra.referral_code NOT REGEXP '^[A-Za-z]{3,20}$'
+        ")->fetchAll(PDO::FETCH_ASSOC);
+
+        $count = 0;
+        foreach ($rows as $row) {
+            $newCode = $this->generateUniqueCode((string)$row['user_name']);
+            $legacy = $row['legacy_referral_code'] ?: $row['referral_code'];
+            $stmt = $this->pdo->prepare("UPDATE referral_agents SET referral_code = ?, legacy_referral_code = ? WHERE id = ?");
+            $stmt->execute([$newCode, $legacy, $row['id']]);
+            $count++;
+        }
+        return $count;
+    }
+
+    private function ensureLegacyCodeColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'referral_agents' AND COLUMN_NAME = 'legacy_referral_code'
+        ");
+        $stmt->execute();
+        if ((int)$stmt->fetchColumn() === 0) {
+            $this->pdo->exec("ALTER TABLE `referral_agents` ADD COLUMN `legacy_referral_code` VARCHAR(50) NULL AFTER `referral_code`");
+        }
     }
 
     public function getAgentById($id)
@@ -272,7 +445,7 @@ class Referral
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function getApprovedAgentByCode(string $code)
+    private function findApprovedAgentByExactCode(string $code)
     {
         $stmt = $this->pdo->prepare("
             SELECT ra.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone
@@ -281,7 +454,68 @@ class Referral
             WHERE UPPER(ra.referral_code) = UPPER(?) AND ra.status = 'approved'
         ");
         $stmt->execute([trim($code)]);
-        return $stmt->fetch(PDO::FETCH_ASSOC);
+        $agent = $stmt->fetch(PDO::FETCH_ASSOC);
+        if ($agent) {
+            return $agent;
+        }
+
+        // Old codes renamed by normalizeLegacyCodes() keep working (shared links, printed cards)
+        try {
+            $stmt = $this->pdo->prepare("
+                SELECT ra.*, u.name AS user_name, u.email AS user_email, u.phone AS user_phone
+                FROM referral_agents ra
+                INNER JOIN users u ON ra.user_id = u.id
+                WHERE UPPER(ra.legacy_referral_code) = UPPER(?) AND ra.status = 'approved'
+            ");
+            $stmt->execute([trim($code)]);
+            return $stmt->fetch(PDO::FETCH_ASSOC);
+        } catch (PDOException $e) {
+            return false; // legacy column not created yet
+        }
+    }
+
+    /**
+     * Resolve an approved agent by code. Supports discount variant codes:
+     * "THILI10" -> agent "THILI" with a 10% guest discount (exact matches always win).
+     * For variants, 'referral_code' is the full code used, 'base_referral_code' the agent's code.
+     */
+    public function getApprovedAgentByCode(string $code)
+    {
+        $code = strtoupper(trim($code));
+        $agent = $this->findApprovedAgentByExactCode($code);
+        if ($agent) {
+            $agent['base_referral_code'] = $agent['referral_code'];
+            $agent['variant_discount_percent'] = null;
+            return $agent;
+        }
+
+        $settings = $this->getSettings();
+        if (empty($settings['variant_codes_enabled'])) {
+            return false;
+        }
+        if (!preg_match('/^(.+?)(\d{1,3})$/', $code, $m)) {
+            return false;
+        }
+        $percent = intval($m[2]);
+        // Reject leading zeros ("THILI05") so each discount has a single canonical code
+        if ($percent < 1 || $m[2] !== (string)$percent) {
+            return false;
+        }
+
+        $agent = $this->findApprovedAgentByExactCode($m[1]);
+        if (!$agent) {
+            return false;
+        }
+        if ($percent > $this->resolveVariantMax($agent, $settings)) {
+            return false;
+        }
+
+        $agent['base_referral_code'] = $agent['referral_code'];
+        $agent['referral_code'] = $agent['referral_code'] . $percent;
+        $agent['variant_discount_percent'] = $percent;
+        $agent['guest_discount_type'] = 'percentage';
+        $agent['guest_discount_value'] = (float)$percent;
+        return $agent;
     }
 
     public function applyForAgent(int $userId, array $data)
@@ -330,7 +564,8 @@ class Referral
                 if ($codeOwner && (int)$codeOwner['id'] !== (int)$existing['id']) {
                     throw new Exception('This referral code is already assigned to another agent');
                 }
-                $code = strtoupper(preg_replace('/[^a-zA-Z0-9\-_]/', '', $preferredCode));
+                $code = $this->sanitizeCode($preferredCode);
+                $this->assertValidCode($code);
             }
             if (empty($code)) {
                 $code = $this->generateUniqueCode($user['name'], $preferredCode);
@@ -368,7 +603,9 @@ class Referral
             $adminId,
         ]);
 
-        return $this->getAgentById($this->pdo->lastInsertId());
+        $newId = (int)$this->pdo->lastInsertId();
+        $this->saveVariantMax($newId, $data);
+        return $this->getAgentById($newId);
     }
 
     public function updateAgent(int $agentId, array $data)
@@ -384,11 +621,9 @@ class Referral
         }
 
         $code = $existing['referral_code'];
-        if (!empty($data['referral_code'])) {
-            $cleanCode = strtoupper(preg_replace('/[^a-zA-Z0-9\-_]/', '', trim((string)$data['referral_code'])));
-            if (strlen($cleanCode) < 3) {
-                throw new Exception('Referral code must be at least 3 alphanumeric characters');
-            }
+        if (!empty($data['referral_code']) && strcasecmp(trim((string)$data['referral_code']), (string)$code) !== 0) {
+            $cleanCode = strtoupper(trim((string)$data['referral_code']));
+            $this->assertValidCode($cleanCode);
             $owner = $this->getAgentByCode($cleanCode);
             if ($owner && (int)$owner['id'] !== $agentId) {
                 throw new Exception('Referral code is already in use');
@@ -440,6 +675,7 @@ class Referral
             $agentId,
         ]);
 
+        $this->saveVariantMax($agentId, $data);
         return $this->getAgentById($agentId);
     }
 
@@ -490,6 +726,11 @@ class Referral
 
     public function getAllAgents(): array
     {
+        try {
+            $this->normalizeLegacyCodes();
+        } catch (Exception $e) {
+            error_log('Referral code normalization failed: ' . $e->getMessage());
+        }
         $stmt = $this->pdo->query("
             SELECT ra.*,
                    u.name AS user_name,
@@ -512,6 +753,11 @@ class Referral
 
     public function incrementClicks(string $code): bool
     {
+        $agent = $this->getApprovedAgentByCode($code);
+        if (!$agent) {
+            return false;
+        }
+        $code = $agent['base_referral_code'];
         $stmt = $this->pdo->prepare("
             UPDATE referral_agents
             SET total_clicks = total_clicks + 1

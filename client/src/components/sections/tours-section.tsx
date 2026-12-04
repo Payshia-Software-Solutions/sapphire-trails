@@ -69,7 +69,7 @@ const TourCard = ({ tour }: { tour: TourPackage }) => {
           </Badge>
         ) : (
           <Badge className="bg-black/80 text-white/90 border border-white/20 font-medium text-[9px] sm:text-[10px] uppercase tracking-wider px-2 py-0.5">
-            VIP Inclusive
+            All Inclusive
           </Badge>
         )}
       </div>

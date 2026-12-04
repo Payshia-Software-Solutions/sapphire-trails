@@ -262,7 +262,7 @@ export function AdminSidebar() {
         >
           <Link href="/profile">
             <UserCheck className="mr-2 h-4 w-4 text-amber-300" />
-            <span>VIP Member Portal</span>
+            <span>Member Portal</span>
           </Link>
         </Button>
 

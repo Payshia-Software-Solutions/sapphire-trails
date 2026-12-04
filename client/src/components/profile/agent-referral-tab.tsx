@@ -406,6 +406,18 @@ export function AgentReferralTab() {
                 </div>
               </div>
             </div>
+            {rules?.variant_codes_enabled && Number(rules?.max_variant_discount_percent ?? 0) >= 1 && agent.referral_code && (
+              <p className="text-[11px] text-muted-foreground rounded-xl border bg-muted/20 p-3">
+                Choose the discount you give: add a number to your code for that % off (1–
+                {Math.floor(Number(rules.max_variant_discount_percent))}%), e.g.{' '}
+                <span className="font-mono font-semibold">{agent.referral_code}5</span> = 5% off,{' '}
+                <span className="font-mono font-semibold">
+                  {agent.referral_code}
+                  {Math.floor(Number(rules.max_variant_discount_percent))}
+                </span>{' '}
+                = {Math.floor(Number(rules.max_variant_discount_percent))}% off. Your share of the discount follows your normal commission rules.
+              </p>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
               <Button
                 type="button"
