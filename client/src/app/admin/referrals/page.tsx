@@ -38,6 +38,7 @@ import {
 } from '@/lib/referrals-data';
 import {
   Award,
+  Download,
   CheckCircle2,
   XCircle,
   Clock,
@@ -81,6 +82,10 @@ export default function AdminReferralsPage() {
   const [users, setUsers] = useState<AuthUser[]>([]);
   const [settings, setSettings] = useState<ReferralSettings>(DEFAULT_SETTINGS);
   const [commissionFilter, setCommissionFilter] = useState<string>('all');
+  const [commissionAgentFilter, setCommissionAgentFilter] = useState<string>('all');
+  const [commissionDateBasis, setCommissionDateBasis] = useState<'created' | 'paid'>('created');
+  const [commissionFrom, setCommissionFrom] = useState('');
+  const [commissionTo, setCommissionTo] = useState('');
   const [simulatorAmount, setSimulatorAmount] = useState<number>(10000);
 
   // Enable customer as agent modal
@@ -115,6 +120,7 @@ export default function AdminReferralsPage() {
   const [payingCommission, setPayingCommission] = useState<ReferralCommission | null>(null);
   const [payoutRef, setPayoutRef] = useState('');
   const [payoutNotes, setPayoutNotes] = useState('');
+  const [notifyAgent, setNotifyAgent] = useState(true);
   const [isUpdatingCommission, setIsUpdatingCommission] = useState(false);
 
   const loadAll = useCallback(async () => {
@@ -181,9 +187,91 @@ export default function AdminReferralsPage() {
   }, [agents, commissions, pendingCount]);
 
   const filteredCommissions = useMemo(() => {
-    if (commissionFilter === 'all') return commissions;
-    return commissions.filter((c) => c.status === commissionFilter);
-  }, [commissions, commissionFilter]);
+    return commissions.filter((c) => {
+      if (commissionFilter !== 'all' && c.status !== commissionFilter) return false;
+      if (commissionAgentFilter !== 'all' && String(c.agent_id) !== commissionAgentFilter) return false;
+      if (commissionFrom || commissionTo) {
+        const raw = commissionDateBasis === 'paid' ? c.paid_at : c.created_at;
+        if (!raw) return false;
+        const day = String(raw).slice(0, 10); // YYYY-MM-DD
+        if (commissionFrom && day < commissionFrom) return false;
+        if (commissionTo && day > commissionTo) return false;
+      }
+      return true;
+    });
+  }, [commissions, commissionFilter, commissionAgentFilter, commissionDateBasis, commissionFrom, commissionTo]);
+
+  const commissionTotals = useMemo(() => {
+    const sum = (f: (c: ReferralCommission) => number) => filteredCommissions.reduce((t, c) => t + f(c), 0);
+    const live = (c: ReferralCommission) => c.status !== 'cancelled';
+    return {
+      count: filteredCommissions.length,
+      sales: sum((c) => (live(c) ? Number(c.net_booking_amount) : 0)),
+      payable: sum((c) => (c.status === 'approved' ? Number(c.net_commission_amount) : 0)),
+      pending: sum((c) => (c.status === 'pending' ? Number(c.net_commission_amount) : 0)),
+      paid: sum((c) => (c.status === 'paid' ? Number(c.net_commission_amount) : 0)),
+    };
+  }, [filteredCommissions]);
+
+  const commissionAgentOptions = useMemo(() => {
+    const map = new Map<string, string>();
+    commissions.forEach((c) => map.set(String(c.agent_id), c.agent_name || `Agent #${c.agent_id}`));
+    return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [commissions]);
+
+  const resetCommissionFilters = () => {
+    setCommissionFilter('all');
+    setCommissionAgentFilter('all');
+    setCommissionDateBasis('created');
+    setCommissionFrom('');
+    setCommissionTo('');
+  };
+
+  const exportCommissionsCsv = () => {
+    const headers = [
+      'Commission ID', 'Created', 'Booking ID', 'Invoice', 'Tour', 'Tour Date', 'Booking Status',
+      'Agent', 'Agent Email', 'Code Used', 'Guest', 'Guest Email',
+      'Gross Amount', 'Guest Discount', 'Net Booking', 'Company Discount Share', 'Agent Discount Share',
+      'Gross Commission', 'Net Payout', 'Commission Rate', 'Bear Mode', 'Status', 'Paid At', 'Payout Reference', 'Payout Notes',
+    ];
+    const cell = (v: unknown) => {
+      const str = v === null || v === undefined ? '' : String(v);
+      // Quote every cell; neutralise spreadsheet formulas
+      const safe = /^[=+\-@]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    };
+    const money = (v: unknown) => Number(v || 0).toFixed(2);
+    const rows = filteredCommissions.map((c) => [
+      c.id, c.created_at, c.booking_id, c.invoice_number, c.tour_title, c.tour_date, c.booking_status,
+      c.agent_name, c.agent_email, c.referral_code, c.guest_name, c.guest_email,
+      money(c.gross_amount), money(c.guest_discount_amount), money(c.net_booking_amount),
+      money(c.company_discount_share), money(c.agent_discount_share),
+      money(c.gross_commission_amount), money(c.net_commission_amount),
+      c.commission_type === 'percentage' ? `${Number(c.commission_rate)}%` : money(c.commission_rate),
+      c.discount_bear_mode, c.status, c.paid_at, c.payout_reference, c.payout_notes,
+    ]);
+    const totalsRow = ['TOTAL', '', '', '', '', '', '', '', '', '', '', '',
+      money(filteredCommissions.reduce((t, c) => t + Number(c.gross_amount), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.guest_discount_amount), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.net_booking_amount), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.company_discount_share), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.agent_discount_share), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.gross_commission_amount), 0)),
+      money(filteredCommissions.reduce((t, c) => t + Number(c.net_commission_amount), 0)),
+      '', '', '', '', '', ''];
+    const csv = [headers, ...rows, totalsRow].map((r) => r.map(cell).join(',')).join('\r\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const agentPart = commissionAgentFilter === 'all' ? 'all-agents' : (commissionAgentOptions.find(([id]) => id === commissionAgentFilter)?.[1] || 'agent').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+    const datePart = commissionFrom || commissionTo ? `${commissionFrom || 'start'}_to_${commissionTo || 'today'}` : new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `commissions_${agentPart}_${commissionFilter}_${datePart}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
 
   const simulator = useMemo(() => calculateReferralPreview(simulatorAmount, settings), [simulatorAmount, settings]);
 
@@ -367,14 +455,27 @@ export default function AdminReferralsPage() {
           status,
           payout_reference: ref || null,
           payout_notes: notes || null,
+          notify_agent: status === 'paid' ? notifyAgent : false,
         }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok) throw new Error(json?.error || 'Failed to update commission');
-      toast({ title: 'Commission Updated', description: `Status set to ${status}.` });
+      if (json?.email_sent === false) {
+        toast({
+          variant: 'destructive',
+          title: 'Marked Paid, Email Not Sent',
+          description: 'The commission is marked paid, but the payout email to the agent failed. Check Mail Settings.',
+        });
+      } else {
+        toast({
+          title: 'Commission Updated',
+          description: json?.email_sent ? 'Marked paid and the agent was emailed.' : `Status set to ${status}.`,
+        });
+      }
       setPayingCommission(null);
       setPayoutRef('');
       setPayoutNotes('');
+      setNotifyAgent(true);
       loadAll();
     } catch (err) {
       toast({
@@ -635,20 +736,82 @@ export default function AdminReferralsPage() {
                   Tracks guest discount split between company and agent for every referred booking.
                 </CardDescription>
               </div>
-              <Select value={commissionFilter} onValueChange={setCommissionFilter}>
-                <SelectTrigger className="w-44 h-9 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="approved">Approved</SelectItem>
-                  <SelectItem value="paid">Paid</SelectItem>
-                  <SelectItem value="cancelled">Cancelled</SelectItem>
-                </SelectContent>
-              </Select>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-9 text-xs"
+                disabled={filteredCommissions.length === 0}
+                onClick={exportCommissionsCsv}
+              >
+                <Download className="h-4 w-4 mr-1.5" />
+                Export CSV ({filteredCommissions.length})
+              </Button>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 items-end">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">Status</Label>
+                  <Select value={commissionFilter} onValueChange={setCommissionFilter}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="paid">Paid</SelectItem>
+                      <SelectItem value="cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1 lg:col-span-2">
+                  <Label className="text-[11px] text-muted-foreground">Agent</Label>
+                  <Select value={commissionAgentFilter} onValueChange={setCommissionAgentFilter}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Agents</SelectItem>
+                      {commissionAgentOptions.map(([id, name]) => (
+                        <SelectItem key={id} value={id}>{name}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">Date by</Label>
+                  <Select value={commissionDateBasis} onValueChange={(v) => setCommissionDateBasis(v as 'created' | 'paid')}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="created">Booking date</SelectItem>
+                      <SelectItem value="paid">Paid date</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">From</Label>
+                  <Input type="date" className="h-9 text-xs" value={commissionFrom} max={commissionTo || undefined} onChange={(e) => setCommissionFrom(e.target.value)} />
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-muted-foreground">To</Label>
+                  <Input type="date" className="h-9 text-xs" value={commissionTo} min={commissionFrom || undefined} onChange={(e) => setCommissionTo(e.target.value)} />
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-muted/20 px-4 py-3 text-xs">
+                <div className="flex flex-wrap gap-x-6 gap-y-1">
+                  <span><span className="text-muted-foreground">Records:</span> <b>{commissionTotals.count}</b></span>
+                  <span><span className="text-muted-foreground">Sales:</span> <b>${commissionTotals.sales.toFixed(2)}</b></span>
+                  <span><span className="text-muted-foreground">Pending:</span> <b>${commissionTotals.pending.toFixed(2)}</b></span>
+                  <span><span className="text-muted-foreground">Payable now:</span> <b className="text-amber-600">${commissionTotals.payable.toFixed(2)}</b></span>
+                  <span><span className="text-muted-foreground">Paid:</span> <b className="text-emerald-600">${commissionTotals.paid.toFixed(2)}</b></span>
+                </div>
+                <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={resetCommissionFilters}>
+                  Clear filters
+                </Button>
+              </div>
               {filteredCommissions.length === 0 ? (
                 <div className="py-10 text-center text-sm text-muted-foreground">No commission records match this filter.</div>
               ) : (
@@ -1306,6 +1469,15 @@ export default function AdminReferralsPage() {
                 value={payoutNotes}
                 onChange={(e) => setPayoutNotes(e.target.value)}
               />
+            </div>
+            <div className="flex items-center justify-between rounded-xl border bg-muted/20 p-3">
+              <div>
+                <Label className="text-xs font-semibold">Email the agent</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  Send {payingCommission?.agent_name || 'the agent'} a payment confirmation with the amount, booking details and reference.
+                </p>
+              </div>
+              <Switch checked={notifyAgent} onCheckedChange={setNotifyAgent} />
             </div>
           </div>
           <DialogFooter>

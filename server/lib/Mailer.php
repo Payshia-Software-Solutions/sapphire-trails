@@ -1491,6 +1491,81 @@ class Mailer
     /**
      * Send polite status update if a referral application/account is rejected or suspended
      */
+    /**
+     * Notify a referral agent that a commission payout has been made
+     */
+    public function sendCommissionPaidEmail(array $c): array
+    {
+        $rawEmail = trim((string)($c['agent_email'] ?? ''));
+        if ($rawEmail === '') {
+            return ['success' => false, 'error' => 'Recipient email address is missing'];
+        }
+
+        $name = htmlspecialchars((string)($c['agent_name'] ?? 'Partner'));
+        $money = fn($v) => '$' . number_format((float)$v, 2);
+        $amount = $money($c['net_commission_amount'] ?? 0);
+        $paidAt = !empty($c['paid_at']) ? date('j F Y', strtotime((string)$c['paid_at'])) : date('j F Y');
+        $tour = htmlspecialchars((string)($c['tour_title'] ?? 'Sapphire Trails tour'));
+        $tourDate = !empty($c['tour_date']) ? date('j M Y', strtotime((string)$c['tour_date'])) : '-';
+        $guest = htmlspecialchars(explode(' ', trim((string)($c['guest_name'] ?? 'Guest')))[0] ?: 'Guest');
+        $code = htmlspecialchars((string)($c['referral_code'] ?? ''));
+        $ref = trim((string)($c['payout_reference'] ?? ''));
+        $notes = trim((string)($c['payout_notes'] ?? ''));
+
+        $row = fn($label, $value, $strong = false) => "<tr>
+            <td style=\"padding: 8px 0; font-size: 13px; color: #64748B; border-bottom: 1px solid #F1F5F9;\">{$label}</td>
+            <td style=\"padding: 8px 0; font-size: 13px; color: #0B1E38; text-align: right; border-bottom: 1px solid #F1F5F9;" . ($strong ? ' font-weight: 700;' : '') . "\">{$value}</td>
+          </tr>";
+
+        $badge = "<span style=\"display: inline-block; background-color: #DCFCE7; color: #166534; border: 1px solid #BBF7D0; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;\">Commission Paid</span>";
+        $heading = "Your commission of {$amount} has been paid";
+
+        $notesBox = $notes !== ''
+            ? "<div style=\"background-color: #F8FAFC; border: 1px solid #E2E8F0; border-left: 3px solid #64748B; border-radius: 0 10px 10px 0; padding: 14px 18px; margin: 16px 0 0 0;\">
+                 <p style=\"font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #64748B; margin: 0 0 6px 0;\">Payment Notes</p>
+                 <p style=\"font-size: 13px; color: #334155; line-height: 1.6; margin: 0;\">" . nl2br(htmlspecialchars($notes)) . "</p>
+               </div>"
+            : '';
+
+        $body = "
+        <p style=\"font-size: 15px; font-weight: 600; color: #0B1E38; margin: 0 0 12px 0;\">Dear {$name},</p>
+        <p style=\"color: #475569; font-size: 14px; line-height: 1.7; margin: 0 0 18px 0;\">
+          Good news: we have paid your referral commission. Thank you for recommending Sapphire Trails.
+        </p>
+        <div style=\"background-color: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 12px; padding: 18px; text-align: center; margin: 0 0 18px 0;\">
+          <p style=\"font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #166534; margin: 0 0 4px 0;\">Amount Paid</p>
+          <p style=\"font-size: 28px; font-weight: 800; color: #14532D; margin: 0;\">{$amount}</p>
+          <p style=\"font-size: 12px; color: #166534; margin: 4px 0 0 0;\">Paid on {$paidAt}</p>
+        </div>
+        <table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"border-collapse: collapse;\">
+          " . $row('Tour', $tour) . "
+          " . $row('Tour date', $tourDate) . "
+          " . $row('Guest', $guest) . "
+          " . $row('Code used', $code) . "
+          " . $row('Booking value', $money($c['gross_amount'] ?? 0)) . "
+          " . $row('Guest discount', '-' . $money($c['guest_discount_amount'] ?? 0)) . "
+          " . $row('Gross commission', $money($c['gross_commission_amount'] ?? 0)) . "
+          " . $row('Your share of the discount', '-' . $money($c['agent_discount_share'] ?? 0)) . "
+          " . $row('Net commission paid', $amount, true) . "
+          " . ($ref !== '' ? $row('Payment reference', htmlspecialchars($ref)) : '') . "
+        </table>
+        {$notesBox}
+        <p style=\"color: #475569; font-size: 13px; line-height: 1.65; margin: 18px 0 0 0;\">
+          You can see all your referrals and payments anytime in your partner portal.
+        </p>
+        ";
+
+        $portalUrl = $this->getFrontendBaseUrl() . '/profile?tab=referrals';
+        $buttons = "
+          <a href=\"{$portalUrl}\" style=\"display: inline-block; background-color: #0B1E38; color: #FFFFFF; font-weight: 600; font-size: 13px; text-decoration: none; padding: 12px 24px; border-radius: 9999px; margin: 4px;\">
+            View My Partner Portal &rarr;
+          </a>
+        ";
+
+        $html = $this->wrapEmailTheme($badge, $heading, $body, '#ST-COM-' . intval($c['id'] ?? 0), $buttons);
+        return $this->send($rawEmail, "Commission paid: {$amount} - Sapphire Trails", $html, 'referral_commission_paid');
+    }
+
     public function sendReferralStatusNoticeEmail(array $agent, string $newStatus): array
     {
         $rawEmail = trim((string)($agent['user_email'] ?? ''));
