@@ -4,6 +4,8 @@ require_once __DIR__ . '/../lib/JWT.php';
 require_once __DIR__ . '/../lib/Env.php';
 require_once __DIR__ . '/../lib/AuthMiddleware.php';
 require_once __DIR__ . '/../lib/GoogleTokenVerifier.php';
+require_once __DIR__ . '/../models/PasswordReset.php';
+require_once __DIR__ . '/../lib/Mailer.php';
 
 class UserController
 {
@@ -96,7 +98,7 @@ class UserController
             unset($newUser['password_hash']);
 
             $secret = AuthMiddleware::getJwtSecret();
-            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 86400);
+            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 604800);
 
             $token = JWT::encode([
                 'id' => $newUser['id'],
@@ -131,7 +133,7 @@ class UserController
             unset($user['password_hash']);
 
             $secret = AuthMiddleware::getJwtSecret();
-            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 86400);
+            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 604800);
 
             $token = JWT::encode([
                 'id' => $user['id'],
@@ -149,6 +151,78 @@ class UserController
             http_response_code(401);
             echo json_encode(['message' => 'Invalid credentials']);
         }
+    }
+
+    /**
+     * POST /auth/forgot-password/ {email}
+     * Always returns the same response so attackers can't discover which emails have accounts.
+     */
+    public function forgotPassword($pdo)
+    {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $email = trim((string)($data['email'] ?? ''));
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            http_response_code(400);
+            echo json_encode(['message' => 'Please enter a valid email address']);
+            return;
+        }
+
+        $generic = ['message' => 'If an account exists for this email, a password reset link has been sent.'];
+
+        try {
+            $user = $this->model->getByEmail($email);
+            if ($user) {
+                $resets = new PasswordReset($pdo);
+                if ($resets->recentRequestCount((int)$user['id']) < PasswordReset::MAX_REQUESTS_PER_HOUR) {
+                    $token = $resets->createToken((int)$user['id'], $_SERVER['REMOTE_ADDR'] ?? null);
+                    $mailer = new Mailer($pdo);
+                    $result = $mailer->sendPasswordResetEmail($user, $token, PasswordReset::TTL_MINUTES);
+                    if (empty($result['success'])) {
+                        error_log('Password reset email failed for user #' . $user['id'] . ': ' . ($result['error'] ?? 'unknown'));
+                    }
+                }
+            }
+        } catch (Exception $e) {
+            error_log('Forgot password error: ' . $e->getMessage());
+        }
+
+        echo json_encode($generic);
+    }
+
+    /**
+     * POST /auth/reset-password/ {token, password}
+     */
+    public function resetPassword($pdo)
+    {
+        $data = json_decode(file_get_contents('php://input'), true);
+        $token = trim((string)($data['token'] ?? ''));
+        $password = (string)($data['password'] ?? '');
+
+        if (strlen($password) < 8) {
+            http_response_code(400);
+            echo json_encode(['message' => 'Password must be at least 8 characters']);
+            return;
+        }
+
+        $resets = new PasswordReset($pdo);
+        $row = $resets->findValid($token);
+        if (!$row) {
+            http_response_code(400);
+            echo json_encode(['message' => 'This reset link is invalid or has expired. Please request a new one.']);
+            return;
+        }
+
+        $user = $this->model->getById((int)$row['user_id']);
+        if (!$user) {
+            http_response_code(400);
+            echo json_encode(['message' => 'This reset link is invalid or has expired. Please request a new one.']);
+            return;
+        }
+
+        $this->model->updatePassword((int)$user['id'], $password);
+        $resets->markAllUsed((int)$user['id']);
+
+        echo json_encode(['message' => 'Your password has been reset. You can now sign in.']);
     }
 
     public function googleLogin()
@@ -190,7 +264,7 @@ class UserController
             }
 
             $secret = AuthMiddleware::getJwtSecret();
-            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 86400);
+            $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 604800);
 
             $token = JWT::encode([
                 'id' => $user['id'],

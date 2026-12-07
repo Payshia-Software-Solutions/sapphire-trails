@@ -29,6 +29,36 @@ export function removeAuthToken(): void {
 }
 
 /**
+ * True if the JWT is missing, malformed, or past its `exp` time (30s leeway).
+ */
+export function isTokenExpired(token: string | null): boolean {
+  if (!token) return true;
+  try {
+    const part = token.split('.')[1];
+    if (!part) return true;
+    const json = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+    if (typeof json.exp !== 'number') return false;
+    return json.exp * 1000 < Date.now() + 30_000;
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Clear the stored session and send the user to sign in again, returning them to the current page.
+ */
+export function expireSessionAndRedirect(): void {
+  if (typeof window === 'undefined') return;
+  removeAuthToken();
+  localStorage.removeItem('adminUser');
+  localStorage.removeItem('sapphire-user');
+  const here = window.location.pathname + window.location.search;
+  if (!window.location.pathname.startsWith('/auth')) {
+    window.location.href = '/auth?expired=1&redirect=' + encodeURIComponent(here);
+  }
+}
+
+/**
  * Authenticated fetch helper that automatically attaches Bearer token header
  */
 export async function authFetch(input: string, init?: RequestInit): Promise<Response> {
@@ -47,14 +77,10 @@ export async function authFetch(input: string, init?: RequestInit): Promise<Resp
     headers,
   });
 
-  // Handle unauthorized/expired token
-  if (response.status === 401 && typeof window !== 'undefined') {
-    if (window.location.pathname.startsWith('/admin')) {
-      removeAuthToken();
-      localStorage.removeItem('adminUser');
-      localStorage.removeItem('sapphire-user');
-      window.location.href = '/auth?redirect=' + encodeURIComponent(window.location.pathname);
-    }
+  // Handle unauthorized/expired token: a signed-in user whose token was rejected must sign in again,
+  // otherwise pages show "empty" data while still looking logged in.
+  if (response.status === 401 && typeof window !== 'undefined' && token) {
+    expireSessionAndRedirect();
   }
 
   return response;

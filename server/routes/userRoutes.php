@@ -44,6 +44,15 @@ return [
         $userController->googleLogin();
     },
 
+    // Public password reset (request link / set new password)
+    'POST /auth/forgot-password/' => function () use ($userController, $pdo) {
+        $userController->forgotPassword($pdo);
+    },
+
+    'POST /auth/reset-password/' => function () use ($userController, $pdo) {
+        $userController->resetPassword($pdo);
+    },
+
     // Update user profile
     'PUT /users/{id}/' => function ($id) use ($userController) {
         $currentUser = AuthMiddleware::requireAuth();

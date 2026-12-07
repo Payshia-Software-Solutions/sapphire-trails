@@ -55,16 +55,26 @@ export function AgentReferralTab() {
   const [applicationNote, setApplicationNote] = useState('');
   const [copiedField, setCopiedField] = useState<'code' | 'link' | null>(null);
 
+  const [loadError, setLoadError] = useState<string | null>(null);
+
   const loadMyReferral = useCallback(async () => {
     setIsLoading(true);
+    setLoadError(null);
     try {
       const res = await authFetch(`${API_BASE_URL}/referrals/my/`);
-      if (res.ok) {
-        const json: MyReferralResponse = await res.json();
-        setData(json);
+      if (!res.ok) {
+        throw new Error(
+          res.status === 401
+            ? 'Your session has expired. Please sign in again.'
+            : `Could not load your partner details (error ${res.status}).`
+        );
       }
+      const json: MyReferralResponse = await res.json();
+      setData(json);
     } catch (e) {
       console.error('Failed to load referral profile:', e);
+      setData(null);
+      setLoadError(e instanceof Error && e.message ? e.message : 'Could not load your partner details.');
     } finally {
       setIsLoading(false);
     }
@@ -131,6 +141,24 @@ export function AgentReferralTab() {
           <CardContent className="py-20 flex flex-col items-center justify-center gap-3">
             <LoaderCircle className="h-7 w-7 animate-spin text-primary" />
             <p className="text-xs text-muted-foreground">Loading your partner credentials...</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  // A failed load must not be shown as "not an agent / approval required"
+  if (loadError || !data) {
+    return (
+      <div className="space-y-6">
+        <div className="pb-4 border-b border-border/60">
+          <h2 className="text-lg sm:text-xl font-headline font-bold text-foreground">Agent &amp; Partner Program</h2>
+        </div>
+        <Card className="border-destructive/30 rounded-2xl">
+          <CardContent className="py-14 flex flex-col items-center justify-center gap-3 text-center">
+            <AlertCircle className="h-7 w-7 text-destructive" />
+            <p className="text-sm font-medium text-foreground">{loadError || 'Could not load your partner details.'}</p>
+            <Button size="sm" variant="outline" onClick={loadMyReferral}>Try Again</Button>
           </CardContent>
         </Card>
       </div>

@@ -80,6 +80,12 @@ class User
         $stmt->execute([$id]);
         return $stmt->rowCount();
     }
+    public function updatePassword(int $id, string $password): void
+    {
+        $stmt = $this->pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+        $stmt->execute([password_hash($password, PASSWORD_DEFAULT), $id]);
+    }
+
      public function update($id, $data)
     {
         $fields = [

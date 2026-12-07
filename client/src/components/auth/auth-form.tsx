@@ -63,7 +63,10 @@ export function AuthForm() {
   const searchParams = useSearchParams();
   const { user, isLoading: authLoading, login, loginWithGoogle, signup } = useAuth();
 
-  const redirectUrl = searchParams.get('redirect') || '/profile';
+  // Only allow same-site paths ("/profile?tab=x"), never "//evil.com" or "https://..."
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectUrl = /^\/(?!\/)/.test(rawRedirect) ? rawRedirect : '/profile';
+  const sessionExpired = searchParams.get('expired') === '1';
 
   // If already logged in, send straight to My Profile (or requested redirect)
   useEffect(() => {
@@ -239,6 +242,11 @@ export function AuthForm() {
 
             <TabsContent value="login" className="mt-0 space-y-5">
               <div className="space-y-1">
+                {sessionExpired && (
+                  <div className="mb-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-400">
+                    Your session has expired. Please sign in again to continue.
+                  </div>
+                )}
                 <h2 className="text-xl sm:text-2xl font-semibold tracking-tight text-foreground">Welcome Back</h2>
                 <p className="text-xs sm:text-sm text-muted-foreground">
                   Sign in with your email to open your My Profile portal.
@@ -274,7 +282,15 @@ export function AuthForm() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="text-xs font-semibold">Password</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel className="text-xs font-semibold">Password</FormLabel>
+                          <Link
+                            href="/auth/forgot-password"
+                            className="text-[11px] font-medium text-primary hover:underline"
+                          >
+                            Forgot password?
+                          </Link>
+                        </div>
                         <FormControl>
                           <div className="relative">
                             <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
