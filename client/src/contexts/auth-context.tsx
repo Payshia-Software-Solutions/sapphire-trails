@@ -4,7 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { useRouter, usePathname } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { API_BASE_URL } from '@/lib/utils';
-import { setAuthToken, removeAuthToken, getAuthToken } from '@/lib/api';
+import { setAuthToken, removeAuthToken, getAuthToken, isTokenExpired } from '@/lib/api';
 import { requestGoogleAccessToken } from '@/lib/google-auth';
 
 // Unified user data type
@@ -44,7 +44,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const storedUser = localStorage.getItem(USER_SESSION_KEY);
       const token = getAuthToken();
-      if (storedUser && token) {
+      if (storedUser && token && isTokenExpired(token)) {
+        // Expired login: drop the stale session so the user signs in again
+        // instead of seeing empty profile data while appearing logged in.
+        removeAuthToken();
+        localStorage.removeItem(USER_SESSION_KEY);
+        localStorage.removeItem(ADMIN_SESSION_KEY);
+        setUser(null);
+      } else if (storedUser && token) {
         setUser(JSON.parse(storedUser));
       } else if (!token && storedUser) {
         // Stale session without token

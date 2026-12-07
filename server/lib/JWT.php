@@ -5,7 +5,7 @@ class JWT
     /**
      * Generate a JWT token
      */
-    public static function encode(array $payload, string $secret, int $expSeconds = 86400): string
+    public static function encode(array $payload, string $secret, int $expSeconds = 604800): string
     {
         $header = json_encode([
             'typ' => 'JWT',

@@ -93,7 +93,7 @@ class AdminController
                 unset($admin['password_hash']);
 
                 $secret = AuthMiddleware::getJwtSecret();
-                $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 86400);
+                $jwtExpiresIn = (int) Env::get('JWT_EXPIRES_IN', 604800);
 
                 $tokenPayload = [
                     'id' => $admin['id'],

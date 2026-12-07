@@ -155,6 +155,24 @@ class SystemSchema
                 ],
             ],
             [
+                'name' => 'password_resets',
+                'label' => 'Password Reset Tokens',
+                'description' => 'One-time, hashed password reset tokens (60 minute expiry).',
+                'required' => true,
+                'create_sql' => "CREATE TABLE IF NOT EXISTS `password_resets` (
+                    `id` INT AUTO_INCREMENT PRIMARY KEY,
+                    `user_id` INT NOT NULL,
+                    `token_hash` CHAR(64) NOT NULL,
+                    `expires_at` DATETIME NOT NULL,
+                    `used_at` DATETIME NULL,
+                    `request_ip` VARCHAR(64) NULL,
+                    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    UNIQUE KEY `uniq_token_hash` (`token_hash`),
+                    INDEX `idx_user` (`user_id`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
+                'columns' => [],
+            ],
+            [
                 'name' => 'subscribers',
                 'label' => 'Newsletter & Guide Subscribers',
                 'description' => 'Stores opt-in leads from website subscription & 2026 Gem Buyer Guide forms.',

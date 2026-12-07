@@ -101,7 +101,8 @@ export default function ProfilePage() {
   // Protect route
   useEffect(() => {
     if (!authLoading && !user) {
-      router.push('/auth');
+      // Keep the requested tab (e.g. ?tab=referrals) so users return to it after signing in
+      router.push('/auth?redirect=' + encodeURIComponent(window.location.pathname + window.location.search));
     } else if (user) {
       setProfileForm({
         name: user.name || '',

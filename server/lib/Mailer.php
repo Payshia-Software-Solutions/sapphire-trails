@@ -1566,6 +1566,48 @@ class Mailer
         return $this->send($rawEmail, "Commission paid: {$amount} - Sapphire Trails", $html, 'referral_commission_paid');
     }
 
+    /**
+     * Password reset link email
+     */
+    public function sendPasswordResetEmail(array $user, string $token, int $ttlMinutes = 60): array
+    {
+        $rawEmail = trim((string)($user['email'] ?? ''));
+        if ($rawEmail === '') {
+            return ['success' => false, 'error' => 'Recipient email address is missing'];
+        }
+
+        $name = htmlspecialchars((string)($user['name'] ?? 'Guest'));
+        $resetUrl = $this->getFrontendBaseUrl() . '/auth/reset-password?token=' . urlencode($token);
+        $safeUrl = htmlspecialchars($resetUrl);
+
+        $badge = "<span style=\"display: inline-block; background-color: #EFF6FF; color: #1D4ED8; border: 1px solid #BFDBFE; font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 9999px; text-transform: uppercase; letter-spacing: 0.05em;\">Password Reset</span>";
+        $heading = "Reset Your Password";
+
+        $body = "
+        <p style=\"font-size: 15px; font-weight: 600; color: #0B1E38; margin: 0 0 12px 0;\">Dear {$name},</p>
+        <p style=\"color: #475569; font-size: 14px; line-height: 1.7; margin: 0 0 16px 0;\">
+          We received a request to reset the password for your Sapphire Trails account. Click the button below to choose a new password.
+          This link expires in {$ttlMinutes} minutes and can be used once.
+        </p>
+        <p style=\"color: #64748B; font-size: 12px; line-height: 1.6; margin: 0 0 8px 0;\">
+          If the button doesn't work, copy this link into your browser:<br>
+          <a href=\"{$safeUrl}\" style=\"color: #1D4ED8; word-break: break-all;\">{$safeUrl}</a>
+        </p>
+        <p style=\"color: #64748B; font-size: 12px; line-height: 1.6; margin: 0;\">
+          If you didn't request this, you can safely ignore this email. Your password will not change.
+        </p>
+        ";
+
+        $buttons = "
+          <a href=\"{$safeUrl}\" style=\"display: inline-block; background-color: #0B1E38; color: #FFFFFF; font-weight: 600; font-size: 13px; text-decoration: none; padding: 12px 24px; border-radius: 9999px; margin: 4px;\">
+            Reset Password &rarr;
+          </a>
+        ";
+
+        $html = $this->wrapEmailTheme($badge, $heading, $body, null, $buttons);
+        return $this->send($rawEmail, "Reset your Sapphire Trails password", $html, 'password_reset');
+    }
+
     public function sendReferralStatusNoticeEmail(array $agent, string $newStatus): array
     {
         $rawEmail = trim((string)($agent['user_email'] ?? ''));
