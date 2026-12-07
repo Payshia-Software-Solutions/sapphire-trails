@@ -825,6 +825,26 @@ class Referral
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function getCommissionById(int $commissionId)
+    {
+        $stmt = $this->pdo->prepare("
+            SELECT rc.*,
+                   u.name AS agent_name,
+                   u.email AS agent_email,
+                   b.name AS guest_name,
+                   b.tour_date,
+                   COALESCE(t.tour_page_title, t.homepage_title) AS tour_title
+            FROM referral_commissions rc
+            INNER JOIN referral_agents ra ON rc.agent_id = ra.id
+            INNER JOIN users u ON ra.user_id = u.id
+            INNER JOIN bookings b ON rc.booking_id = b.id
+            LEFT JOIN tour_packages t ON b.tour_package_id = t.id
+            WHERE rc.id = ?
+        ");
+        $stmt->execute([$commissionId]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
     public function getAllCommissions(?string $status = null, ?int $agentId = null): array
     {
         $sql = "

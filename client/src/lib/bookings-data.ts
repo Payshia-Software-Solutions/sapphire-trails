@@ -35,6 +35,8 @@ export interface Booking {
   referral_agent_discount_share?: number | null;
   referral_company_discount_share?: number | null;
   referral_commission_status?: string | null;
+  referral_agent_name?: string | null;
+  referral_agent_email?: string | null;
 }
 
 export interface PackageICalFeed {

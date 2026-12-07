@@ -89,14 +89,18 @@ function ConfirmationContent() {
             status: b.status || 'pending',
             invoice_number: b.invoice_number,
             invoice_payment_status: b.invoice_payment_status,
-            invoice_total: b.invoice_total,
+            invoice_total: b.invoice_total ? Number(b.invoice_total) : null,
+            gross_amount: b.gross_amount != null ? Number(b.gross_amount) : null,
+            discount_amount: b.discount_amount != null ? Number(b.discount_amount) : null,
+            total_price: b.total_price != null ? Number(b.total_price) : null,
+            referral_code_used: b.referral_code_used || null,
           };
           setBooking(mappedBooking);
 
           // Trigger Meta Pixel & GA4 purchase tracking on confirmation page (only once per session)
           if (!trackedRef.current) {
             trackedRef.current = true;
-            const priceVal = b.invoice_total ? Number(b.invoice_total) : (mappedBooking.guests * 120);
+            const priceVal = mappedBooking.invoice_total || mappedBooking.total_price || 0;
             trackBookingSuccess({
               bookingId: mappedBooking.id,
               tourName: mappedBooking.tourTitle || 'Gem Tour Expedition',
@@ -212,9 +216,27 @@ function ConfirmationContent() {
 
             <div>
               <span className="text-[10px] text-muted-foreground block">Estimated Total</span>
-              <p className="font-mono font-bold text-sm text-primary mt-0.5">
-                {booking?.invoice_total ? `USD ${booking.invoice_total}` : (booking?.guests ? `USD ${(booking.guests * 120).toLocaleString()}` : '$120+')}
-              </p>
+              {(() => {
+                const fmt = (n: number) => `USD ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                const discount = Number(booking?.discount_amount || 0);
+                const gross = Number(booking?.gross_amount || 0);
+                const total = booking?.invoice_total || booking?.total_price || 0;
+                return (
+                  <>
+                    {!booking?.invoice_total && discount > 0 && gross > 0 && (
+                      <p className="font-mono text-[11px] text-muted-foreground line-through mt-0.5">{fmt(gross)}</p>
+                    )}
+                    <p className="font-mono font-bold text-sm text-primary mt-0.5">
+                      {total > 0 ? fmt(total) : 'To be confirmed'}
+                    </p>
+                    {!booking?.invoice_total && discount > 0 && (
+                      <span className="text-[10px] text-emerald-600 font-semibold block">
+                        You saved {fmt(discount)}{booking?.referral_code_used ? ` with ${booking.referral_code_used}` : ''}
+                      </span>
+                    )}
+                  </>
+                );
+              })()}
               <span className="text-[9px] text-muted-foreground">(Pay on Arrival / Invoice)</span>
             </div>
 

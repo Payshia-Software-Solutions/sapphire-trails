@@ -385,9 +385,11 @@ class ReferralController
         }
 
         try {
+            $newStatus = trim((string)$data['status']);
+            $before = $this->model->getCommissionById((int)$id);
             $ok = $this->model->updateCommissionStatus(
                 (int)$id,
-                trim((string)$data['status']),
+                $newStatus,
                 $data['payout_reference'] ?? null,
                 $data['payout_notes'] ?? null
             );
@@ -396,7 +398,25 @@ class ReferralController
                 echo json_encode(['error' => 'Commission record not found or unchanged']);
                 return;
             }
-            echo json_encode(['message' => 'Commission status updated successfully']);
+
+            // Email the agent when a commission is newly marked as paid (opt-out with notify_agent=false)
+            $emailSent = null;
+            $notify = !array_key_exists('notify_agent', $data) || !empty($data['notify_agent']);
+            if ($newStatus === 'paid' && $notify && $before && ($before['status'] ?? '') !== 'paid') {
+                try {
+                    $mailer = new Mailer($this->pdo);
+                    $result = $mailer->sendCommissionPaidEmail($this->model->getCommissionById((int)$id));
+                    $emailSent = !empty($result['success']);
+                    if (!$emailSent) {
+                        error_log('Commission payout email failed: ' . ($result['error'] ?? 'unknown error'));
+                    }
+                } catch (\Throwable $mailErr) {
+                    $emailSent = false;
+                    error_log('Commission payout email failed: ' . $mailErr->getMessage());
+                }
+            }
+
+            echo json_encode(['message' => 'Commission status updated successfully', 'email_sent' => $emailSent]);
         } catch (\Exception $e) {
             http_response_code(400);
             echo json_encode(['error' => $e->getMessage()]);

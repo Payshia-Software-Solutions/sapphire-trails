@@ -34,7 +34,8 @@ import {
   History,
   Sparkles,
   StickyNote,
-  Save
+  Save,
+  Gift
 } from 'lucide-react';
 import { mapServerPackageToClient as mapServerPackage, type TourPackage } from '@/lib/packages-data';
 import { RescheduleBookingDialog } from '@/components/admin/RescheduleBookingDialog';
@@ -119,6 +120,16 @@ export default function ViewBookingPage() {
         invoice_payment_status: bookingData.invoice_payment_status,
         invoice_total: bookingData.invoice_total ? parseFloat(bookingData.invoice_total) : null,
         admin_notes: bookingData.admin_notes || null,
+        gross_amount: bookingData.gross_amount != null ? Number(bookingData.gross_amount) : null,
+        discount_amount: bookingData.discount_amount != null ? Number(bookingData.discount_amount) : null,
+        total_price: bookingData.total_price != null ? Number(bookingData.total_price) : null,
+        referral_code_used: bookingData.referral_code_used || null,
+        referral_net_commission: bookingData.referral_net_commission != null ? Number(bookingData.referral_net_commission) : null,
+        referral_agent_discount_share: bookingData.referral_agent_discount_share != null ? Number(bookingData.referral_agent_discount_share) : null,
+        referral_company_discount_share: bookingData.referral_company_discount_share != null ? Number(bookingData.referral_company_discount_share) : null,
+        referral_commission_status: bookingData.referral_commission_status || null,
+        referral_agent_name: bookingData.referral_agent_name || null,
+        referral_agent_email: bookingData.referral_agent_email || null,
       };
       setBooking(clientBooking);
       setAdminNotes(bookingData.admin_notes || '');
@@ -354,6 +365,83 @@ export default function ViewBookingPage() {
               <InfoRow icon={Globe} label="Booking Source" value={booking.booking_source ? booking.booking_source.toUpperCase() : 'WEBSITE'} />
               {booking.external_booking_id && (
                 <InfoRow icon={Ticket} label="External Reservation ID" value={booking.external_booking_id} />
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Pricing & Referral Breakdown */}
+          <Card className={booking.referral_code_used ? 'border-emerald-500/40' : undefined}>
+            <CardHeader className="pb-3 border-b border-border/50 flex flex-row items-center justify-between">
+              <CardTitle className="text-base font-semibold flex items-center gap-2">
+                <Receipt className="h-4 w-4 text-primary" />
+                Booking Price
+              </CardTitle>
+              {booking.referral_code_used && (
+                <Badge className="bg-emerald-600 text-white gap-1">
+                  <Gift className="h-3 w-3" /> Referral Booking
+                </Badge>
+              )}
+            </CardHeader>
+            <CardContent className="pt-4 space-y-2 text-sm">
+              {(() => {
+                const money = (n?: number | null) => `$${Number(n || 0).toFixed(2)}`;
+                const discount = Number(booking.discount_amount || 0);
+                const gross = Number(booking.gross_amount || 0) || Number(booking.total_price || 0);
+                return (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Gross Amount</span>
+                      <span className="font-medium">{money(gross)}</span>
+                    </div>
+                    {discount > 0 && (
+                      <div className="flex justify-between text-emerald-600">
+                        <span>Referral Guest Discount</span>
+                        <span className="font-medium">-{money(discount)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between border-t border-border/50 pt-2">
+                      <span className="font-semibold">Booking Total</span>
+                      <span className="font-bold text-primary">{money(booking.total_price ?? gross)}</span>
+                    </div>
+                  </>
+                );
+              })()}
+
+              {booking.referral_code_used && (
+                <div className="mt-3 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 space-y-1.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Referral Code</span>
+                    <span className="font-mono font-bold">{booking.referral_code_used}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Referred By</span>
+                    <span className="font-medium text-right">
+                      {booking.referral_agent_name || 'Unknown agent'}
+                      {booking.referral_agent_email && (
+                        <span className="block text-[11px] text-muted-foreground">{booking.referral_agent_email}</span>
+                      )}
+                    </span>
+                  </div>
+                  {booking.referral_net_commission != null && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Agent Commission (net)</span>
+                      <span className="font-medium">
+                        ${Number(booking.referral_net_commission).toFixed(2)}
+                        {booking.referral_commission_status && (
+                          <span className="ml-1.5 capitalize text-muted-foreground">({booking.referral_commission_status})</span>
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  {(Number(booking.referral_agent_discount_share || 0) > 0 || Number(booking.referral_company_discount_share || 0) > 0) && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Discount Borne (Agent / Company)</span>
+                      <span className="font-medium">
+                        ${Number(booking.referral_agent_discount_share || 0).toFixed(2)} / ${Number(booking.referral_company_discount_share || 0).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
+                </div>
               )}
             </CardContent>
           </Card>
