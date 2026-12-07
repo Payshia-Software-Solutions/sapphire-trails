@@ -67,12 +67,16 @@ class Booking
                    rc.net_commission_amount AS referral_net_commission,
                    rc.agent_discount_share AS referral_agent_discount_share,
                    rc.company_discount_share AS referral_company_discount_share,
-                   rc.status AS referral_commission_status
+                   rc.status AS referral_commission_status,
+                   ra_u.name AS referral_agent_name,
+                   ra_u.email AS referral_agent_email
             FROM bookings b
             LEFT JOIN users u ON b.user_id = u.id
             LEFT JOIN tour_packages t ON b.tour_package_id = t.id
             LEFT JOIN invoices inv ON inv.booking_id = b.id
             LEFT JOIN referral_commissions rc ON rc.booking_id = b.id
+            LEFT JOIN referral_agents ra ON ra.id = b.referral_code_id
+            LEFT JOIN users ra_u ON ra_u.id = ra.user_id
             WHERE b.id = ?
         ");
         $stmt->execute([$id]);

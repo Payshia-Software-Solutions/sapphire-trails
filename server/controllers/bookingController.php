@@ -86,7 +86,15 @@ class BookingController
         }
 
         if (!AuthMiddleware::isAdmin($currentUser)) {
-            unset($booking['admin_notes']);
+            unset(
+                $booking['admin_notes'],
+                $booking['referral_net_commission'],
+                $booking['referral_agent_discount_share'],
+                $booking['referral_company_discount_share'],
+                $booking['referral_commission_status'],
+                $booking['referral_agent_name'],
+                $booking['referral_agent_email']
+            );
         }
 
         echo json_encode($booking);
