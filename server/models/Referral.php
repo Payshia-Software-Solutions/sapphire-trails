@@ -136,8 +136,9 @@ class Referral
             'min_booking_amount' => floatval($global['min_booking_amount'] ?? 0),
             'attribution_days' => intval($global['attribution_days'] ?? 30),
             'auto_approve_on_booking_confirm' => (bool)($global['auto_approve_on_booking_confirm'] ?? true),
-            'variant_codes_enabled' => (bool)($global['variant_codes_enabled'] ?? true),
+            'variant_codes_enabled' => !$this->isFixedAgent($agent) && (bool)($global['variant_codes_enabled'] ?? true),
             'max_variant_discount_percent' => $this->resolveVariantMax($agent, $global),
+            'fixed_code_only' => $this->isFixedAgent($agent),
         ];
     }
 
@@ -185,12 +186,45 @@ class Referral
 
     private function saveVariantMax(int $agentId, array $data): void
     {
+        if (array_key_exists('fixed_code_only', $data)) {
+            $this->ensureFixedCodeColumn();
+            $stmt = $this->pdo->prepare("UPDATE referral_agents SET fixed_code_only = ? WHERE id = ?");
+            $stmt->execute([!empty($data['fixed_code_only']) ? 1 : 0, $agentId]);
+        }
         if (!array_key_exists('max_variant_discount_percent', $data)) {
             return;
         }
         $this->ensureVariantMaxColumn();
         $stmt = $this->pdo->prepare("UPDATE referral_agents SET max_variant_discount_percent = ? WHERE id = ?");
         $stmt->execute([$this->normalizeVariantMax($data['max_variant_discount_percent']), $agentId]);
+    }
+
+    /**
+     * Add the fixed_code_only column on databases that haven't run the migration yet.
+     * fixed_code_only = 1: the agent has exactly one code (digits allowed, e.g. STEPHANIE5)
+     * with their fixed rates; variant codes (CODE + number) are disabled for them.
+     */
+    public function ensureFixedCodeColumn(): void
+    {
+        static $checked = false;
+        if ($checked) {
+            return;
+        }
+        $checked = true;
+        $this->ensureVariantMaxColumn();
+        $stmt = $this->pdo->prepare("
+            SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'referral_agents' AND COLUMN_NAME = 'fixed_code_only'
+        ");
+        $stmt->execute();
+        if ((int)$stmt->fetchColumn() === 0) {
+            $this->pdo->exec("ALTER TABLE `referral_agents` ADD COLUMN `fixed_code_only` TINYINT(1) NOT NULL DEFAULT 0 AFTER `max_variant_discount_percent`");
+        }
+    }
+
+    private function isFixedAgent(?array $agent): bool
+    {
+        return $agent && !empty($agent['fixed_code_only']);
     }
 
     /**
@@ -269,6 +303,14 @@ class Referral
     }
 
     /**
+     * Fixed-code agents may use digits (STEPHANIE5): uppercase letters and digits only.
+     */
+    public function sanitizeFixedCode(string $code): string
+    {
+        return strtoupper(preg_replace('/[^a-zA-Z0-9]/', '', trim($code)));
+    }
+
+    /**
      * Reserved / offensive words. Keep in sync with client/src/lib/referrals-data.ts
      * BLOCKED_CONTAINS: rejected anywhere inside a code. BLOCKED_EXACT: rejected only as the whole code
      * (short words like ASS would otherwise block real names such as HASSAN).
@@ -296,13 +338,45 @@ class Referral
     /**
      * Validate an admin/user-chosen code. Throws on invalid format or blocked words.
      */
-    private function assertValidCode(string $code): void
+    private function assertValidCode(string $code, bool $fixed = false, ?int $agentId = null): void
     {
-        if (!preg_match('/^[A-Z]{3,20}$/', $code)) {
-            throw new Exception('Referral code must be 3-20 letters only (no numbers or symbols). Numbers are added by agents for discounts, e.g. THILI10.');
+        if ($fixed) {
+            if (!preg_match('/^[A-Z][A-Z0-9]{2,19}$/', $code)) {
+                throw new Exception('Fixed referral code must be 3-20 letters/numbers and start with a letter (e.g. STEPHANIE5).');
+            }
+        } elseif (!preg_match('/^[A-Z]{3,20}$/', $code)) {
+            throw new Exception('Referral code must be 3-20 letters only (no numbers or symbols). Numbers are added by agents for discounts, e.g. THILI10. Enable "Fixed code only" to use numbers.');
         }
         if ($this->findBlockedWord($code) !== null) {
             throw new Exception('This referral code contains a reserved or inappropriate word. Please choose a different code.');
+        }
+        $this->assertNoVariantClash($code, $fixed, $agentId);
+    }
+
+    /**
+     * A fixed code like STEPHANIE5 must not look like a variant of another agent's code (STEPHANIE),
+     * and a variant-enabled code must not be the prefix of an existing fixed code.
+     */
+    private function assertNoVariantClash(string $code, bool $fixed, ?int $agentId): void
+    {
+        $this->ensureFixedCodeColumn();
+        if ($fixed && preg_match('/^(.+?)(\d+)$/', $code, $m)) {
+            $owner = $this->getAgentByCode($m[1]);
+            if ($owner && (int)$owner['id'] !== (int)$agentId && !$this->isFixedAgent($owner)) {
+                throw new Exception("This code clashes with agent code {$m[1]} (it would read as their {$m[2]}% variant). Choose a different code.");
+            }
+        }
+        if (!$fixed) {
+            $stmt = $this->pdo->prepare("
+                SELECT referral_code FROM referral_agents
+                WHERE fixed_code_only = 1 AND id <> ? AND UPPER(referral_code) REGEXP ?
+                LIMIT 1
+            ");
+            $stmt->execute([(int)$agentId, '^' . preg_quote($code) . '[0-9]+$']);
+            $clash = $stmt->fetchColumn();
+            if ($clash) {
+                throw new Exception("This code clashes with fixed code {$clash}. Choose a different code.");
+            }
         }
     }
 
@@ -374,11 +448,13 @@ class Referral
     public function normalizeLegacyCodes(): int
     {
         $this->ensureLegacyCodeColumn();
+        $this->ensureFixedCodeColumn();
         $rows = $this->pdo->query("
             SELECT ra.id, ra.referral_code, ra.legacy_referral_code, u.name AS user_name
             FROM referral_agents ra
             INNER JOIN users u ON ra.user_id = u.id
             WHERE ra.referral_code IS NOT NULL AND ra.referral_code NOT REGEXP '^[A-Za-z]{3,20}$'
+              AND ra.fixed_code_only = 0
         ")->fetchAll(PDO::FETCH_ASSOC);
 
         $count = 0;
@@ -503,8 +579,8 @@ class Referral
         }
 
         $agent = $this->findApprovedAgentByExactCode($m[1]);
-        if (!$agent) {
-            return false;
+        if (!$agent || $this->isFixedAgent($agent)) {
+            return false; // fixed-code agents have exactly one code, no variants
         }
         if ($percent > $this->resolveVariantMax($agent, $settings)) {
             return false;
@@ -557,6 +633,11 @@ class Referral
         $existing = $this->getAgentByUserId($userId);
         $preferredCode = !empty($data['referral_code']) ? trim((string)$data['referral_code']) : null;
 
+        $this->ensureFixedCodeColumn();
+        $fixed = array_key_exists('fixed_code_only', $data)
+            ? !empty($data['fixed_code_only'])
+            : $this->isFixedAgent($existing ?: null);
+
         if ($existing) {
             $code = $existing['referral_code'];
             if ($preferredCode && strcasecmp($preferredCode, (string)$code) !== 0) {
@@ -564,13 +645,13 @@ class Referral
                 if ($codeOwner && (int)$codeOwner['id'] !== (int)$existing['id']) {
                     throw new Exception('This referral code is already assigned to another agent');
                 }
-                $code = $this->sanitizeCode($preferredCode);
-                $this->assertValidCode($code);
+                $code = $fixed ? $this->sanitizeFixedCode($preferredCode) : $this->sanitizeCode($preferredCode);
             }
             if (empty($code)) {
                 $code = $this->generateUniqueCode($user['name'], $preferredCode);
             }
 
+            // updateAgent validates the code against the (possibly new) fixed flag
             return $this->updateAgent($existing['id'], array_merge($data, [
                 'referral_code' => $code,
                 'status' => $data['status'] ?? 'approved',
@@ -578,7 +659,15 @@ class Referral
             ]));
         }
 
-        $code = $this->generateUniqueCode($user['name'], $preferredCode);
+        if ($fixed && $preferredCode) {
+            $code = $this->sanitizeFixedCode($preferredCode);
+            $this->assertValidCode($code, true);
+            if ($this->getAgentByCode($code)) {
+                throw new Exception('This referral code is already assigned to another agent');
+            }
+        } else {
+            $code = $this->generateUniqueCode($user['name'], $preferredCode);
+        }
         $overrides = $this->extractOverrides($data);
 
         $stmt = $this->pdo->prepare("
@@ -620,10 +709,14 @@ class Referral
             throw new Exception('Invalid agent status');
         }
 
+        $this->ensureFixedCodeColumn();
+        $wasFixed = $this->isFixedAgent($existing);
+        $fixed = array_key_exists('fixed_code_only', $data) ? !empty($data['fixed_code_only']) : $wasFixed;
+
         $code = $existing['referral_code'];
         if (!empty($data['referral_code']) && strcasecmp(trim((string)$data['referral_code']), (string)$code) !== 0) {
             $cleanCode = strtoupper(trim((string)$data['referral_code']));
-            $this->assertValidCode($cleanCode);
+            $this->assertValidCode($cleanCode, $fixed, $agentId);
             $owner = $this->getAgentByCode($cleanCode);
             if ($owner && (int)$owner['id'] !== $agentId) {
                 throw new Exception('Referral code is already in use');
@@ -631,6 +724,9 @@ class Referral
             $code = $cleanCode;
         } elseif ($status === 'approved' && empty($code)) {
             $code = $this->generateUniqueCode($existing['user_name'] ?? 'AGENT');
+        } elseif (!empty($code) && $fixed !== $wasFixed) {
+            // Toggling fixed mode on an unchanged code: re-check format and clashes
+            $this->assertValidCode(strtoupper((string)$code), $fixed, $agentId);
         }
 
         $overrides = $this->extractOverrides($data, $existing);

@@ -114,6 +114,7 @@ export default function AdminReferralsPage() {
     discount_bear_mode: 'split' as DiscountBearMode,
     agent_discount_share_percent: 50,
     max_variant_discount_percent: '' as string,
+    fixed_code_only: false,
   });
 
   // Payout modal
@@ -378,6 +379,7 @@ export default function AdminReferralsPage() {
         agent.max_variant_discount_percent === null || agent.max_variant_discount_percent === undefined
           ? ''
           : String(Number(agent.max_variant_discount_percent)),
+      fixed_code_only: !!Number(agent.fixed_code_only ?? 0),
     });
   };
 
@@ -410,8 +412,10 @@ export default function AdminReferralsPage() {
   const enableCodeError = validateReferralCode(enableForm.referral_code, true);
   // Only validate when changed, so a not-yet-normalized old code doesn't block saving other fields
   const editCodeError =
-    editingAgent && editAgentForm.referral_code !== (editingAgent.referral_code || '')
-      ? validateReferralCode(editAgentForm.referral_code, !editingAgent.referral_code)
+    editingAgent &&
+    (editAgentForm.referral_code !== (editingAgent.referral_code || '') ||
+      editAgentForm.fixed_code_only !== !!Number(editingAgent.fixed_code_only ?? 0))
+      ? validateReferralCode(editAgentForm.referral_code, !editingAgent.referral_code, editAgentForm.fixed_code_only)
       : null;
 
   const handleSaveEditAgent = async (e: React.FormEvent) => {
@@ -1308,10 +1312,28 @@ export default function AdminReferralsPage() {
                 <Input
                   className="uppercase font-mono text-xs"
                   value={editAgentForm.referral_code}
-                  onChange={(e) => setEditAgentForm({ ...editAgentForm, referral_code: sanitizeReferralCode(e.target.value) })}
+                  onChange={(e) =>
+                    setEditAgentForm({
+                      ...editAgentForm,
+                      referral_code: sanitizeReferralCode(e.target.value, editAgentForm.fixed_code_only),
+                    })
+                  }
                 />
                 {editCodeError && <p className="text-[11px] text-destructive">{editCodeError}</p>}
               </div>
+            </div>
+
+            <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
+              <div>
+                <Label className="text-xs font-semibold">Fixed Code Only</Label>
+                <p className="text-[11px] text-muted-foreground">
+                  One code with fixed rates (numbers allowed, e.g. STEPHANIE5). Variant codes like CODE10 are disabled for this agent.
+                </p>
+              </div>
+              <Switch
+                checked={editAgentForm.fixed_code_only}
+                onCheckedChange={(v) => setEditAgentForm({ ...editAgentForm, fixed_code_only: v })}
+              />
             </div>
 
             <div className="flex items-center justify-between p-3 rounded-xl border bg-muted/20">
@@ -1414,6 +1436,71 @@ export default function AdminReferralsPage() {
               </div>
             )}
 
+            {(() => {
+              const custom = editAgentForm.use_custom_rates;
+              const eff = {
+                commission_type: custom ? editAgentForm.commission_type : settings.commission_type,
+                commission_value: custom ? editAgentForm.commission_value : settings.commission_value,
+                commission_basis: settings.commission_basis,
+                guest_discount_type: custom ? editAgentForm.guest_discount_type : settings.guest_discount_type,
+                guest_discount_value: custom ? editAgentForm.guest_discount_value : settings.guest_discount_value,
+                discount_bear_mode: custom ? editAgentForm.discount_bear_mode : settings.discount_bear_mode,
+                agent_discount_share_percent: custom ? editAgentForm.agent_discount_share_percent : settings.agent_discount_share_percent,
+              };
+              // Preview on $100 so amounts read as percentages of the bill
+              const p = calculateReferralPreview(100, eff);
+              const pctOrAmt = (type: string, v: number) =>
+                type === 'none' ? 'None' : type === 'percentage' ? `${Number(v)}%` : `$${Number(v).toFixed(2)}`;
+              const codeNum = editAgentForm.fixed_code_only ? editAgentForm.referral_code.match(/(\d+)$/)?.[1] : undefined;
+              const mismatch =
+                codeNum !== undefined &&
+                !(eff.guest_discount_type === 'percentage' && Number(eff.guest_discount_value) === Number(codeNum));
+              return (
+                <div className="p-3.5 rounded-xl border border-primary/30 bg-primary/5 space-y-2 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold text-foreground">Effective Rates</span>
+                    <Badge variant="outline" className="text-[10px]">
+                      {custom ? 'Agent override' : 'Global settings'}
+                    </Badge>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-lg bg-background border p-2">
+                      <p className="text-[10px] text-muted-foreground">Guest Discount</p>
+                      <p className="font-bold text-sm text-emerald-600">{pctOrAmt(eff.guest_discount_type, eff.guest_discount_value)}</p>
+                    </div>
+                    <div className="rounded-lg bg-background border p-2">
+                      <p className="text-[10px] text-muted-foreground">Commission</p>
+                      <p className="font-bold text-sm">{pctOrAmt(eff.commission_type, eff.commission_value)}</p>
+                    </div>
+                    <div className="rounded-lg bg-background border p-2">
+                      <p className="text-[10px] text-muted-foreground">Partner Net</p>
+                      <p className="font-bold text-sm text-primary">
+                        {eff.commission_type === 'percentage' && eff.guest_discount_type !== 'fixed'
+                          ? `${Number(p.netCommission.toFixed(2))}%`
+                          : `$${p.netCommission.toFixed(2)} / $100`}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">
+                    On a $100 booking: guest pays ${p.netBooking.toFixed(2)}, discount split company ${p.companyDiscountShare.toFixed(2)} /
+                    partner ${p.agentDiscountShare.toFixed(2)}, partner earns ${p.netCommission.toFixed(2)}.
+                  </p>
+                  {mismatch && (
+                    <p className="text-[11px] text-amber-600 font-medium">
+                      Code {editAgentForm.referral_code} ends in {codeNum}, but the guest discount is{' '}
+                      {pctOrAmt(eff.guest_discount_type, eff.guest_discount_value)}. Turn on Override and set Guest Discount to {codeNum}% to match.
+                    </p>
+                  )}
+                  {editAgentForm.fixed_code_only && !custom && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Tip: these rates follow global settings and will change if those change. Turn on Override to lock them.
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
+
+            {!editAgentForm.fixed_code_only && (
             <div className="space-y-1">
               <Label className="text-xs">Max Variant Code Discount (%)</Label>
               <Input
@@ -1431,6 +1518,7 @@ export default function AdminReferralsPage() {
               </p>
               {editVariantWarning && <p className="text-[11px] text-amber-600">{editVariantWarning}</p>}
             </div>
+            )}
 
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditingAgent(null)}>Cancel</Button>

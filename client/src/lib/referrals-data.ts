@@ -38,6 +38,8 @@ export interface ReferralAgent {
   agent_discount_share_percent?: number | null;
   /** Per-agent cap for variant codes (THILI10); null = global setting */
   max_variant_discount_percent?: number | null;
+  /** One fixed code only (digits allowed, e.g. STEPHANIE5); no variant codes */
+  fixed_code_only?: boolean | number | null;
   total_clicks: number;
   approved_by?: number | null;
   approved_at?: string | null;
@@ -190,15 +192,19 @@ const BLOCKED_CONTAINS = ['ADMIN', 'SAPPHIRE', 'STAFF', 'OFFICIAL', 'SUPPORT', '
 const BLOCKED_EXACT = ['ASS', 'SEX', 'FAG', 'GOD', 'OWNER', 'ROOT', 'SYSTEM', 'GUEST', 'USER', 'ST', 'STL', 'BOOK', 'BOOKING', 'TOUR', 'TOURS', 'GEM', 'GEMS', 'OFFER', 'SALE', 'DEAL'];
 
 /** Keep only letters, uppercase. Codes never contain numbers (numbers = discount, e.g. THILI10). */
-export function sanitizeReferralCode(value: string): string {
-  return value.replace(/[^a-zA-Z]/g, '').toUpperCase().slice(0, 20);
+export function sanitizeReferralCode(value: string, allowDigits = false): string {
+  return value.replace(allowDigits ? /[^a-zA-Z0-9]/g : /[^a-zA-Z]/g, '').toUpperCase().slice(0, 20);
 }
 
 /** Returns an error message, or null if the code is valid. Empty is allowed when optional. */
-export function validateReferralCode(code: string, optional = false): string | null {
+export function validateReferralCode(code: string, optional = false, fixed = false): string | null {
   const c = code.trim().toUpperCase();
   if (!c) return optional ? null : 'Referral code is required.';
-  if (!/^[A-Z]{3,20}$/.test(c)) return 'Use 3-20 letters only (no numbers or symbols).';
+  if (fixed) {
+    if (!/^[A-Z][A-Z0-9]{2,19}$/.test(c)) return 'Use 3-20 letters/numbers, starting with a letter (e.g. STEPHANIE5).';
+  } else if (!/^[A-Z]{3,20}$/.test(c)) {
+    return 'Use 3-20 letters only. Turn on "Fixed code only" to use numbers.';
+  }
   if (BLOCKED_EXACT.includes(c) || BLOCKED_CONTAINS.some((w) => c.includes(w))) {
     return 'This code contains a reserved or inappropriate word.';
   }

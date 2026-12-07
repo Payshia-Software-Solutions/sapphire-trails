@@ -37,6 +37,7 @@ class SystemSchema
                     `discount_bear_mode` ENUM('company', 'split', 'agent') NULL,
                     `agent_discount_share_percent` DECIMAL(5,2) NULL,
                     `max_variant_discount_percent` DECIMAL(5,2) NULL,
+                    `fixed_code_only` TINYINT(1) NOT NULL DEFAULT 0,
                     `total_clicks` INT NOT NULL DEFAULT 0,
                     `approved_by` INT NULL,
                     `approved_at` DATETIME NULL,
@@ -48,6 +49,7 @@ class SystemSchema
                 'columns' => [
                     'legacy_referral_code' => "ALTER TABLE `referral_agents` ADD COLUMN `legacy_referral_code` VARCHAR(50) NULL AFTER `referral_code`",
                     'max_variant_discount_percent' => "ALTER TABLE `referral_agents` ADD COLUMN `max_variant_discount_percent` DECIMAL(5,2) NULL AFTER `agent_discount_share_percent`",
+                    'fixed_code_only' => "ALTER TABLE `referral_agents` ADD COLUMN `fixed_code_only` TINYINT(1) NOT NULL DEFAULT 0 AFTER `max_variant_discount_percent`",
                 ],
             ],
             [
